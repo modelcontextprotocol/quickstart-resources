@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Annotated, Any
 
 import httpx2
 from mcp.server import MCPServer
@@ -75,18 +75,17 @@ async def make_nws_request(url: str) -> dict[str, Any] | None:
             return None
 
 
-@mcp.tool(annotations=WEATHER_TOOL_ANNOTATIONS)
-async def get_alerts(state: str) -> Alerts:
-    """Get weather alerts for a US state.
-
-    Args:
-        state: Two-letter US state code (e.g. CA, NY)
-    """
-    url = f"{NWS_API_BASE}/alerts/active/area/{state.upper()}"
+@mcp.tool(title="Get Weather Alerts", annotations=WEATHER_TOOL_ANNOTATIONS)
+async def get_alerts(
+    state: Annotated[str, Field(min_length=2, max_length=2, description="Two-letter US state code (e.g. CA, NY)")],
+) -> Alerts:
+    """Get weather alerts for a US state."""
+    state_code = state.upper()
+    url = f"{NWS_API_BASE}/alerts/active/area/{state_code}"
     data = await make_nws_request(url)
 
     if not data or "features" not in data:
-        raise ToolError(f"Unable to fetch alerts for {state.upper()}.")
+        raise ToolError(f"Unable to fetch alerts for {state_code}.")
 
     # No alerts is an empty list, not an error.
     #
@@ -106,14 +105,12 @@ async def get_alerts(state: str) -> Alerts:
     )
 
 
-@mcp.tool(annotations=WEATHER_TOOL_ANNOTATIONS)
-async def get_forecast(latitude: float, longitude: float) -> Forecast:
-    """Get weather forecast for a location.
-
-    Args:
-        latitude: Latitude of the location
-        longitude: Longitude of the location
-    """
+@mcp.tool(title="Get Weather Forecast", annotations=WEATHER_TOOL_ANNOTATIONS)
+async def get_forecast(
+    latitude: Annotated[float, Field(ge=-90, le=90, description="Latitude of the location")],
+    longitude: Annotated[float, Field(ge=-180, le=180, description="Longitude of the location")],
+) -> Forecast:
+    """Get weather forecast for a location."""
     # First get the forecast grid endpoint
     points_url = f"{NWS_API_BASE}/points/{latitude},{longitude}"
     points_data = await make_nws_request(points_url)

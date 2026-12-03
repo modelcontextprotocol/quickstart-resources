@@ -2,8 +2,8 @@
 
 A minimal MCP server that exposes US weather data from the [National Weather Service API](https://www.weather.gov/documentation/services-web-api) as two tools:
 
-- `get-forecast` – get the forecast for a location (takes `latitude` and `longitude`)
-- `get-alerts` – get active weather alerts for a US state (takes a two-letter state code)
+- `get_forecast` – get the forecast for a location (takes `latitude` and `longitude`)
+- `get_alerts` – get active weather alerts for a US state (takes a two-letter state code)
 
 This example accompanies the [Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server) tutorial.
 
@@ -34,7 +34,7 @@ Both tools declare the same [annotations](https://modelcontextprotocol.io/specif
 
 ## Structured content
 
-Both tools declare an `outputSchema` and return `structuredContent`, and both return an object: `get-alerts` returns `{"alerts": [...]}`, with an empty list when there are none.
+Both tools declare an `outputSchema` and return `structuredContent`, and both return an object: `get_alerts` returns `{"alerts": [...]}`, with an empty list when there are none.
 
 Revision `2026-07-28` is the first to allow a top-level array as the root of an output schema (see [Structured Content](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#structured-content) in the spec), but `2025-11-25` and earlier require an object, and that is still the revision most clients negotiate. This SDK would cope with an array: it wraps one as `{"result": [...]}` for a `2025-11-25` client. The other four SDKs send it as written, which older clients reject, and the five examples should behave the same. So all five servers wrap the list in an object, and a `2025-11-25` client sees the same `get_alerts` as a `2026-07-28` one. They can return a bare array once every SDK converts it for older clients; see [#272](https://github.com/modelcontextprotocol/quickstart-resources/issues/272).
 

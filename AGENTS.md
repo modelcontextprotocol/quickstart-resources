@@ -22,7 +22,7 @@ Explanations belong in the tutorial pages and the example READMEs, not in the so
 The Python, TypeScript, Go, Rust and Ruby versions of each example should behave the same way.
 
 - A behavior change goes into all five in the same pull request. If one language can't follow, say why in the pull request and in that example's README.
-- Differences that follow a language's conventions are fine (for example, `get-alerts` in TypeScript, `get_alerts` elsewhere). Differences in behavior are not.
+- Differences that follow a language's conventions are fine (for example, camelCase names in TypeScript and Go, snake_case in Python, Rust and Ruby). Differences in behavior are not.
 - Update every affected README: each one documents its own example, and the root README describes what all of them share.
 
 ## Keep the tutorials in sync

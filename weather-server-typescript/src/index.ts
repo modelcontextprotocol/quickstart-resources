@@ -60,7 +60,7 @@ interface ForecastResponse {
 }
 
 /**
- * The output schema of `get-alerts`. Revision 2026-07-28 allows a top-level
+ * The output schema of `get_alerts`. Revision 2026-07-28 allows a top-level
  * array, but the other SDKs still send one to 2025-11-25 clients, which reject
  * it, so all five servers wrap the list in an object for now.
  */
@@ -78,7 +78,7 @@ const alertsOutputSchema = z.object({
     .describe("Active alerts, empty if there are none"),
 });
 
-/** The output schema of `get-forecast`. */
+/** The output schema of `get_forecast`. */
 const forecastOutputSchema = z.object({
   latitude: z.number().describe("Latitude the forecast is for"),
   longitude: z.number().describe("Longitude the forecast is for"),
@@ -140,16 +140,16 @@ function buildServer(): McpServer {
   });
 
   server.registerTool(
-    "get-alerts",
+    "get_alerts",
     {
       title: "Get Weather Alerts",
       annotations: weatherToolAnnotations,
-      description: "Get weather alerts for a state",
+      description: "Get weather alerts for a US state.",
       inputSchema: z.object({
         state: z
           .string()
           .length(2)
-          .describe("Two-letter state code (e.g. CA, NY)"),
+          .describe("Two-letter US state code (e.g. CA, NY)"),
       }),
       outputSchema: alertsOutputSchema,
     },
@@ -159,7 +159,7 @@ function buildServer(): McpServer {
       const alertsData = await makeNWSRequest<AlertsResponse>(alertsUrl);
 
       if (!alertsData) {
-        throw new Error(`Failed to retrieve alerts data for ${stateCode}`);
+        throw new Error(`Unable to fetch alerts for ${stateCode}.`);
       }
 
       // No alerts is an empty list, not an error.
@@ -176,7 +176,7 @@ function buildServer(): McpServer {
 
       const text =
         alerts.length === 0
-          ? `No active alerts for ${stateCode}`
+          ? `No active alerts for ${stateCode}.`
           : `Active alerts for ${stateCode}:\n\n${alerts.map(formatAlert).join("\n")}`;
 
       return { content: [{ type: "text", text }], structuredContent: { alerts } };
@@ -184,11 +184,11 @@ function buildServer(): McpServer {
   );
 
   server.registerTool(
-    "get-forecast",
+    "get_forecast",
     {
       title: "Get Weather Forecast",
       annotations: weatherToolAnnotations,
-      description: "Get weather forecast for a location",
+      description: "Get weather forecast for a location.",
       inputSchema: z.object({
         latitude: z
           .number()
@@ -208,26 +208,20 @@ function buildServer(): McpServer {
       const pointsUrl = `${NWS_API_BASE}/points/${latitude.toFixed(4)},${longitude.toFixed(4)}`;
       const pointsData = await makeNWSRequest<PointsResponse>(pointsUrl);
 
-      if (!pointsData) {
-        throw new Error(
-          `Failed to retrieve grid point data for coordinates: ${latitude}, ${longitude}. This location may not be supported by the NWS API (only US locations are supported).`,
-        );
-      }
-
-      const forecastUrl = pointsData.properties?.forecast;
+      const forecastUrl = pointsData?.properties?.forecast;
       if (!forecastUrl) {
-        throw new Error("Failed to get forecast URL from grid point data");
+        throw new Error("Unable to fetch forecast data for this location.");
       }
 
       // Get forecast data
       const forecastData = await makeNWSRequest<ForecastResponse>(forecastUrl);
       if (!forecastData) {
-        throw new Error("Failed to retrieve forecast data");
+        throw new Error("Unable to fetch detailed forecast.");
       }
 
       const rawPeriods = forecastData.properties?.periods ?? [];
       if (rawPeriods.length === 0) {
-        throw new Error("No forecast periods available");
+        throw new Error("No forecast periods available.");
       }
 
       const forecast: Forecast = {
