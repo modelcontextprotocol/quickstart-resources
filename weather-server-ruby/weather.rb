@@ -179,11 +179,11 @@ class GetForecast < MCP::Tool
   def self.call(latitude:, longitude:, server_context: nil)
     # First get the forecast grid endpoint.
     points_data = make_nws_request("#{NWS_API_BASE}/points/#{latitude},#{longitude}")
-    forecast_url = points_data&.dig("properties", "forecast")
+    forecast_url = points_data.dig("properties", "forecast") if points_data.is_a?(Hash)
     return error_response("Unable to fetch forecast data for this location.") unless forecast_url
 
     forecast_data = make_nws_request(forecast_url)
-    return error_response("Unable to fetch detailed forecast.") unless forecast_data
+    return error_response("Unable to fetch detailed forecast.") unless forecast_data.is_a?(Hash)
 
     # Only show the next 5 periods.
     periods = (forecast_data.dig("properties", "periods") || []).first(5)
