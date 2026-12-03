@@ -31,6 +31,10 @@ cd ../mcp-client-rust
 cargo run -- ../weather-server-rust/target/release/weather
 ```
 
+## Input limits
+
+Both tools declare the same input limits as the other four servers: `state` must be exactly two characters, `latitude` between -90 and 90, and `longitude` between -180 and 180. rmcp publishes these limits in the input schema but does not check arguments against them, so an out-of-range call reaches the NWS API and comes back as an ordinary tool error, such as `Unable to fetch alerts for CAL.`. The other four SDKs reject such a call before the tool runs.
+
 ## Tool annotations
 
 Both tools declare the same [annotations](https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations): `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and `openWorldHint: true`. They tell a host that the tools only read data, and that they read it from an outside service (the NWS API), so a host can, for example, run them without asking the user to confirm each call. Annotations are hints, not guarantees: a host should rely on them only for servers it trusts.

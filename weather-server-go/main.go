@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -19,12 +20,40 @@ const (
 )
 
 type ForecastInput struct {
-	Latitude  float64 `json:"latitude" jsonschema:"Latitude of the location"`
-	Longitude float64 `json:"longitude" jsonschema:"Longitude of the location"`
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
 }
 
 type AlertsInput struct {
-	State string `json:"state" jsonschema:"Two-letter US state code (e.g. CA, NY)"`
+	State string `json:"state"`
+}
+
+// The input schemas are written out because a jsonschema struct tag can only
+// set a description, not limits such as minLength or minimum.
+var forecastInputSchema = map[string]any{
+	"type": "object",
+	"properties": map[string]any{
+		"latitude": map[string]any{
+			"type": "number", "minimum": -90, "maximum": 90,
+			"description": "Latitude of the location",
+		},
+		"longitude": map[string]any{
+			"type": "number", "minimum": -180, "maximum": 180,
+			"description": "Longitude of the location",
+		},
+	},
+	"required": []string{"latitude", "longitude"},
+}
+
+var alertsInputSchema = map[string]any{
+	"type": "object",
+	"properties": map[string]any{
+		"state": map[string]any{
+			"type": "string", "minLength": 2, "maxLength": 2,
+			"description": "Two-letter US state code (e.g. CA, NY)",
+		},
+	},
+	"required": []string{"state"},
 }
 
 type PointsResponse struct {
@@ -151,27 +180,22 @@ Forecast: %s
 func getForecast(ctx context.Context, req *mcp.CallToolRequest, input ForecastInput) (
 	*mcp.CallToolResult, Forecast, error,
 ) {
-	// Get points data
+	// The SDK sends an error's text to the client as is, so these messages are
+	// written for the model to read and match the other four servers.
 	pointsURL := fmt.Sprintf("%s/points/%f,%f", NWSAPIBase, input.Latitude, input.Longitude)
 	pointsData, err := makeNWSRequest[PointsResponse](ctx, pointsURL)
-	if err != nil {
-		return nil, Forecast{}, fmt.Errorf("unable to fetch forecast data for this location: %w", err)
+	if err != nil || pointsData.Properties.Forecast == "" {
+		return nil, Forecast{}, errors.New("Unable to fetch forecast data for this location.")
 	}
 
-	// Get forecast data
-	forecastURL := pointsData.Properties.Forecast
-	if forecastURL == "" {
-		return nil, Forecast{}, fmt.Errorf("unable to fetch forecast URL")
-	}
-
-	forecastData, err := makeNWSRequest[ForecastResponse](ctx, forecastURL)
+	forecastData, err := makeNWSRequest[ForecastResponse](ctx, pointsData.Properties.Forecast)
 	if err != nil {
-		return nil, Forecast{}, fmt.Errorf("unable to fetch detailed forecast: %w", err)
+		return nil, Forecast{}, errors.New("Unable to fetch detailed forecast.")
 	}
 
 	periods := forecastData.Properties.Periods
 	if len(periods) == 0 {
-		return nil, Forecast{}, fmt.Errorf("no forecast periods available")
+		return nil, Forecast{}, errors.New("No forecast periods available.")
 	}
 
 	// Show next 5 periods
@@ -217,7 +241,7 @@ func getAlerts(ctx context.Context, req *mcp.CallToolRequest, input AlertsInput)
 
 	alertsData, err := makeNWSRequest[AlertsResponse](ctx, alertsURL)
 	if err != nil {
-		return nil, Alerts{}, fmt.Errorf("unable to fetch alerts for state %s: %w", stateCode, err)
+		return nil, Alerts{}, fmt.Errorf("Unable to fetch alerts for %s.", stateCode)
 	}
 
 	// No alerts is an empty list, not an error. make, not a nil slice, so it
@@ -234,7 +258,7 @@ func getAlerts(ctx context.Context, req *mcp.CallToolRequest, input AlertsInput)
 		})
 	}
 
-	text := "No active alerts for this state."
+	text := fmt.Sprintf("No active alerts for %s.", stateCode)
 	if len(alerts) > 0 {
 		var formatted []string
 		for _, alert := range alerts {
@@ -280,14 +304,18 @@ func main() {
 	// Add get_forecast tool
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "get_forecast",
-		Description: "Get weather forecast for a location",
+		Title:       "Get Weather Forecast",
+		Description: "Get weather forecast for a location.",
+		InputSchema: forecastInputSchema,
 		Annotations: weatherToolAnnotations(),
 	}, getForecast)
 
 	// Add get_alerts tool
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "get_alerts",
-		Description: "Get weather alerts for a US state",
+		Title:       "Get Weather Alerts",
+		Description: "Get weather alerts for a US state.",
+		InputSchema: alertsInputSchema,
 		Annotations: weatherToolAnnotations(),
 	}, getAlerts)
 
