@@ -159,15 +159,18 @@ fn dual_channel_result(
 
 #[derive(serde::Deserialize, JsonSchema)]
 pub struct MCPForecastRequest {
-    /// Latitude of the location.
+    /// Latitude of the location
+    #[schemars(range(min = -90.0, max = 90.0))]
     latitude: f32,
-    /// Longitude of the location.
+    /// Longitude of the location
+    #[schemars(range(min = -180.0, max = 180.0))]
     longitude: f32,
 }
 
 #[derive(serde::Deserialize, JsonSchema)]
 pub struct MCPAlertRequest {
-    /// Two-letter US state code (e.g. CA, NY).
+    /// Two-letter US state code (e.g. CA, NY)
+    #[schemars(length(equal = 2))]
     state: String,
 }
 
@@ -188,6 +191,7 @@ impl Weather {
     }
 
     #[tool(
+        title = "Get Weather Alerts",
         description = "Get weather alerts for a US state.",
         annotations(
             read_only_hint = true,
@@ -231,7 +235,7 @@ impl Weather {
             .collect();
 
         let text = if alerts.is_empty() {
-            "No active alerts for this state.".to_string()
+            format!("No active alerts for {state}.")
         } else {
             alerts
                 .iter()
@@ -244,6 +248,7 @@ impl Weather {
     }
 
     #[tool(
+        title = "Get Weather Forecast",
         description = "Get weather forecast for a location.",
         annotations(
             read_only_hint = true,
@@ -274,12 +279,17 @@ impl Weather {
             )]));
         };
 
+        let periods = forecast_data.properties.periods;
+        if periods.is_empty() {
+            return Ok(CallToolResult::error(vec![ContentBlock::text(
+                "No forecast periods available.",
+            )]));
+        }
+
         let forecast = Forecast {
             latitude,
             longitude,
-            periods: forecast_data
-                .properties
-                .periods
+            periods: periods
                 .into_iter()
                 .take(5) // Next 5 periods only
                 .map(|p| Period {

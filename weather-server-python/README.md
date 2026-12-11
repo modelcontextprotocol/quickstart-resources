@@ -27,6 +27,10 @@ cd ../mcp-client-python
 uv run client.py uv --directory ../weather-server-python run weather.py
 ```
 
+## Errors
+
+A failed call returns an error result with the same message as the other four servers, such as `Unable to fetch alerts for ZZ.`. The SDK puts `Error executing tool get_alerts: ` in front of the message raised in a `ToolError`.
+
 ## Tool annotations
 
 Both tools declare the same [annotations](https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations): `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and `openWorldHint: true`. They tell a host that the tools only read data, and that they read it from an outside service (the NWS API), so a host can, for example, run them without asking the user to confirm each call. Annotations are hints, not guarantees: a host should rely on them only for servers it trusts.

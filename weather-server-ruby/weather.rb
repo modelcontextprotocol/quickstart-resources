@@ -29,10 +29,11 @@ module HelperMethods
     response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true, read_timeout: 30) do |http|
       http.request(request)
     end
-
-    raise "HTTP #{response.code}: #{response.message}" unless response.is_a?(Net::HTTPSuccess)
+    return unless response.is_a?(Net::HTTPSuccess)
 
     JSON.parse(response.body)
+  rescue StandardError
+    nil
   end
 
   def format_alert(alert)
@@ -57,12 +58,15 @@ class GetAlerts < MCP::Tool
   extend HelperMethods
 
   tool_name "get_alerts"
-  description "Get weather alerts for a US state"
+  title "Get Weather Alerts"
+  description "Get weather alerts for a US state."
   annotations(**WEATHER_TOOL_ANNOTATIONS)
   input_schema(
     properties: {
       state: {
         type: "string",
+        minLength: 2,
+        maxLength: 2,
         description: "Two-letter US state code (e.g. CA, NY)"
       }
     },
@@ -93,15 +97,9 @@ class GetAlerts < MCP::Tool
   )
 
   def self.call(state:, server_context: nil)
-    data = begin
-      make_nws_request("#{NWS_API_BASE}/alerts/active/area/#{state.upcase}")
-    rescue => e
-      return error_response("Unable to fetch alerts for #{state.upcase}: #{e.message}")
-    end
-
-    unless data.is_a?(Hash) && data["features"]
-      return error_response("Unable to fetch alerts for #{state.upcase}.")
-    end
+    state_code = state.upcase
+    data = make_nws_request("#{NWS_API_BASE}/alerts/active/area/#{state_code}")
+    return error_response("Unable to fetch alerts for #{state_code}.") unless data.is_a?(Hash) && data["features"]
 
     # No alerts is an empty list, not an error.
     alerts = data["features"].map do |feature|
@@ -116,7 +114,7 @@ class GetAlerts < MCP::Tool
     end
 
     text = if alerts.empty?
-      "No active alerts for this state."
+      "No active alerts for #{state_code}."
     else
       alerts.map { |alert| format_alert(alert) }.join("\n---\n")
     end
@@ -132,16 +130,21 @@ class GetForecast < MCP::Tool
   extend HelperMethods
 
   tool_name "get_forecast"
-  description "Get weather forecast for a location"
+  title "Get Weather Forecast"
+  description "Get weather forecast for a location."
   annotations(**WEATHER_TOOL_ANNOTATIONS)
   input_schema(
     properties: {
       latitude: {
         type: "number",
+        minimum: -90,
+        maximum: 90,
         description: "Latitude of the location"
       },
       longitude: {
         type: "number",
+        minimum: -180,
+        maximum: 180,
         description: "Longitude of the location"
       }
     },
@@ -174,16 +177,13 @@ class GetForecast < MCP::Tool
   )
 
   def self.call(latitude:, longitude:, server_context: nil)
-    forecast_data = begin
-      # First get the forecast grid endpoint.
-      points_data = make_nws_request("#{NWS_API_BASE}/points/#{latitude},#{longitude}")
-      forecast_url = points_data.dig("properties", "forecast")
-      return error_response("Unable to fetch forecast data for this location.") unless forecast_url
+    # First get the forecast grid endpoint.
+    points_data = make_nws_request("#{NWS_API_BASE}/points/#{latitude},#{longitude}")
+    forecast_url = points_data.dig("properties", "forecast") if points_data.is_a?(Hash)
+    return error_response("Unable to fetch forecast data for this location.") unless forecast_url
 
-      make_nws_request(forecast_url)
-    rescue => e
-      return error_response("Unable to fetch forecast data for this location: #{e.message}")
-    end
+    forecast_data = make_nws_request(forecast_url)
+    return error_response("Unable to fetch detailed forecast.") unless forecast_data.is_a?(Hash)
 
     # Only show the next 5 periods.
     periods = (forecast_data.dig("properties", "periods") || []).first(5)
