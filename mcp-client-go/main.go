@@ -231,7 +231,17 @@ func (c *MCPClient) validateToolOutput(name string, result *mcp.CallToolResult) 
 	if result.StructuredContent == nil {
 		return fmt.Errorf("tool %s declares an output schema but returned no structured content", name)
 	}
-	if err := resolved.Validate(result.StructuredContent); err != nil {
+	// The SDK decodes numbers as json.Number, which jsonschema treats as a
+	// string, so decode a copy with plain float64 numbers for validation.
+	raw, err := json.Marshal(result.StructuredContent)
+	if err != nil {
+		return fmt.Errorf("failed to marshal structured content from tool %s: %w", name, err)
+	}
+	var instance any
+	if err := json.Unmarshal(raw, &instance); err != nil {
+		return fmt.Errorf("failed to unmarshal structured content from tool %s: %w", name, err)
+	}
+	if err := resolved.Validate(instance); err != nil {
 		return fmt.Errorf("structured content from tool %s does not match its output schema: %w", name, err)
 	}
 	return nil
