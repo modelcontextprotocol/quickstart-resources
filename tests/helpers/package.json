@@ -1,22 +1,26 @@
 {
-  "name": "mcp-test-helpers",
-  "version": "1.0.0",
-  "description": "Test helpers for MCP quickstart examples",
-  "type": "module",
-  "scripts": {
-    "build": "tsc",
-    "clean": "rm -rf build"
-  },
-  "devDependencies": {
-    "@types/node": "^24.19.4",
-    "typescript": "^7.0.2"
-  },
-  "engines": {
-    "node": ">=24.0.0"
-  },
-  "dependencies": {
-    "@modelcontextprotocol/client": "^2.4.0",
-    "@modelcontextprotocol/server": "^2.4.0",
-    "zod": "^4.6.7"
-  }
+    "name": "mcp-test-helpers",
+    "version": "1.0.0",
+    "description": "Test helpers for MCP quickstart examples",
+    "type": "module",
+    "scripts": {
+        "build": "tsc",
+        "clean": "rm -rf build"
+    },
+    "devDependencies": {
+        "@eslint/js": "^9.39.5",
+        "@types/node": "^24.19.4",
+        "eslint": "^9.39.5",
+        "prettier": "^3.10.3",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.76.0"
+    },
+    "engines": {
+        "node": ">=24.0.0"
+    },
+    "dependencies": {
+        "@modelcontextprotocol/client": "^2.4.0",
+        "@modelcontextprotocol/server": "^2.4.0",
+        "zod": "^4.6.7"
+    }
 }

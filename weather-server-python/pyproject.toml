@@ -27,26 +27,17 @@ weather = "weather:main"
 
 [tool.ruff]
 line-length = 120
-target-version = "py310"
+target-version = "py311"
 extend-exclude = ["README.md"]
 
 [tool.ruff.lint]
 select = [
     "C4",   # flake8-comprehensions
     "C90",  # mccabe
+    "D212", # flake8-docstrings
     "E",    # pycodestyle
     "F",    # pyflakes
     "I",    # isort
     "PERF", # Perflint
-    "PL",   # Pylint
     "UP",   # pyupgrade
 ]
-ignore = ["PERF203", "PLC0415", "PLR0402"]
-mccabe.max-complexity = 24 # Default is 10
-
-[tool.ruff.lint.pylint]
-allow-magic-value-types = ["bytes", "float", "int", "str"]
-max-args = 23                                              # Default is 5
-max-branches = 23                                          # Default is 12
-max-returns = 13                                           # Default is 6
-max-statements = 102                                       # Default is 50

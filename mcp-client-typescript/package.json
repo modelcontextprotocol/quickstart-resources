@@ -1,25 +1,29 @@
 {
-  "name": "mcp-client-typescript",
-  "version": "1.0.0",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc && node -e \"require('fs').chmodSync('build/index.js', '755')\""
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "module",
-  "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
-    "@modelcontextprotocol/client": "^2.4.0",
-    "dotenv": "^18.0.10"
-  },
-  "devDependencies": {
-    "@types/node": "^24.19.4",
-    "typescript": "^7.0.2"
-  },
-  "engines": {
-    "node": ">=24.0.0"
-  }
+    "name": "mcp-client-typescript",
+    "version": "1.0.0",
+    "main": "index.js",
+    "scripts": {
+        "test": "echo \"Error: no test specified\" && exit 1",
+        "build": "tsc && node -e \"require('fs').chmodSync('build/index.js', '755')\""
+    },
+    "keywords": [],
+    "author": "",
+    "license": "ISC",
+    "type": "module",
+    "dependencies": {
+        "@anthropic-ai/sdk": "^1.17.0",
+        "@modelcontextprotocol/client": "^2.4.0",
+        "dotenv": "^18.0.10"
+    },
+    "devDependencies": {
+        "@eslint/js": "^9.39.5",
+        "@types/node": "^24.19.4",
+        "eslint": "^9.39.5",
+        "prettier": "^3.10.3",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.76.0"
+    },
+    "engines": {
+        "node": ">=24.0.0"
+    }
 }

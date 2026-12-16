@@ -3,3 +3,8 @@
 source "https://rubygems.org"
 
 gem "mcp", ">= 1.6.0"
+
+group :development do
+  gem "rubocop", ">= 1.89", require: false
+  gem "rubocop-shopify", ">= 2.18", require: false
+end

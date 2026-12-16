@@ -11,7 +11,7 @@ These are the companion examples for two tutorials on modelcontextprotocol.io: [
 - Show the protocol, not production engineering. No retries, caching, config layers, logging frameworks or helper abstractions unless a tutorial teaches them.
 - Prefer the SDK's most direct, idiomatic API over a clever or general one.
 - Add a feature only when it shows something a reader needs to know about MCP. If it would only make the example more robust, leave it out.
-- Keep dependencies to the MCP SDK, the Anthropic SDK and what the language needs to make an HTTP call or read `.env`.
+- Keep dependencies to the MCP SDK, the Anthropic SDK and what the language needs to make an HTTP call or read `.env`. Development-only linter and formatter dependencies are allowed.
 
 ## Comments
 
@@ -36,12 +36,14 @@ Run `make check` before opening a pull request. It runs the linters and formatte
 | Language   | Checks                                          |
 |------------|-------------------------------------------------|
 | Python     | `ruff check`, `ruff format --check`             |
-| TypeScript | `tsc --noEmit`                                  |
-| Go         | `gofmt -l`, `go vet`                            |
-| Rust       | `cargo fmt --check`, `cargo clippy -D warnings` |
-| Ruby       | `ruby -wc`, failing on warnings                 |
+| TypeScript | `tsc --noEmit`, ESLint, Prettier `--check`      |
+| Go         | `gofmt -l`, `go vet`, Staticcheck v0.6.1        |
+| Rust       | `cargo fmt --check`, `cargo clippy --all-features -D warnings` |
+| Ruby       | `ruby -wc`, RuboCop with `rubocop-shopify`      |
 
-`make fmt` fixes formatting for Python, Go and Rust.
+`make fmt` fixes formatting for every language.
+
+Formatting and lint configuration follows each official SDK while keeping the quickstarts on stable, lightweight tooling: Python uses the python-sdk Ruff rule set and Python 3.11 target; TypeScript uses the typescript-sdk Prettier style and its recommended ESLint baseline; Go uses the go-sdk's Staticcheck release; Rust uses the stable subset of the rust-sdk's `rustfmt.toml`; and Ruby inherits the ruby-sdk's `rubocop-shopify` configuration. Rust omits the SDK's nightly-only import formatting options. Pyright is not included: the examples are already type-checked by the Python SDK at runtime and a strict project-level configuration would add library-oriented annotations and dependencies to tutorial code.
 
 - A change to client behavior needs matching changes to the mock MCP server and the tool-loop test in [`tests/helpers`](./tests/helpers), so CI exercises the new behavior in all five clients. See [`tests/README.md`](./tests/README.md).
 - Tests never call a real Anthropic API. Server tests may reach the National Weather Service API, and treat it being unreachable as a skip.
