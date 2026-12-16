@@ -19,7 +19,7 @@ build-backend = "hatchling.build"
 
 [dependency-groups]
 dev = [
-    "ruff>=0.17.6",
+    "ruff>=0.17.7",
 ]
 
 [project.scripts]
