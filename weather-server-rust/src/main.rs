@@ -10,6 +10,7 @@ use rmcp::{
 use serde::Deserialize;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use std::time::Duration;
 
 const NWS_API_BASE: &str = "https://api.weather.gov";
 const USER_AGENT: &str = "weather-app/1.0";
@@ -68,9 +69,9 @@ struct ForecastPeriod {
     detailed_forecast: String,
 }
 
-/// `get_alerts`' structured content. Revision 2026-07-28 allows a top-level
-/// array, but 2025-11-25 clients reject one, and rmcp does not yet convert it
-/// for them, so wrap the list.
+// Revision 2026-07-28 allows a top-level array, but 2025-11-25 clients reject
+// one, and rmcp does not yet convert it for them, so wrap the list.
+/// `get_alerts`' structured content.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct Alerts {
     /// Active alerts, empty if there are none.
@@ -96,9 +97,9 @@ pub struct Alert {
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct Forecast {
     /// Latitude the forecast is for.
-    latitude: f32,
+    latitude: f64,
     /// Longitude the forecast is for.
-    longitude: f32,
+    longitude: f64,
     /// The forecast periods, soonest first.
     periods: Vec<Period>,
 }
@@ -113,10 +114,10 @@ pub struct Period {
     detailed_forecast: String,
 }
 
-async fn make_nws_request<T: DeserializeOwned>(url: &str) -> Result<T> {
-    let client = reqwest::Client::new();
+async fn make_nws_request<T: DeserializeOwned>(client: &reqwest::Client, url: &str) -> Result<T> {
     let rsp = client
         .get(url)
+        .timeout(Duration::from_secs(30))
         .header(reqwest::header::USER_AGENT, USER_AGENT)
         .header(reqwest::header::ACCEPT, "application/geo+json")
         .send()
@@ -161,10 +162,10 @@ fn dual_channel_result(
 pub struct MCPForecastRequest {
     /// Latitude of the location
     #[schemars(range(min = -90.0, max = 90.0))]
-    latitude: f32,
+    latitude: f64,
     /// Longitude of the location
     #[schemars(range(min = -180.0, max = 180.0))]
-    longitude: f32,
+    longitude: f64,
 }
 
 #[derive(serde::Deserialize, JsonSchema)]
@@ -177,6 +178,7 @@ pub struct MCPAlertRequest {
 #[derive(Clone)]
 pub struct Weather {
     tool_router: ToolRouter<Weather>,
+    http: reqwest::Client,
 }
 
 // Both tools carry the same annotations, hints for hosts: they only read data,
@@ -187,6 +189,7 @@ impl Weather {
     fn new() -> Self {
         Self {
             tool_router: Self::tool_router(),
+            http: reqwest::Client::new(),
         }
     }
 
@@ -208,7 +211,7 @@ impl Weather {
         let state = state.to_uppercase();
         let url = format!("{NWS_API_BASE}/alerts/active/area/{state}");
 
-        let Ok(data) = make_nws_request::<AlertsResponse>(&url).await else {
+        let Ok(data) = make_nws_request::<AlertsResponse>(&self.http, &url).await else {
             return Ok(CallToolResult::error(vec![ContentBlock::text(format!(
                 "Unable to fetch alerts for {state}."
             ))]));
@@ -265,15 +268,18 @@ impl Weather {
             longitude,
         }): Parameters<MCPForecastRequest>,
     ) -> Result<CallToolResult, ErrorData> {
-        let points_url = format!("{NWS_API_BASE}/points/{latitude},{longitude}");
-        let Ok(points_data) = make_nws_request::<PointsResponse>(&points_url).await else {
+        let points_url = format!("{NWS_API_BASE}/points/{latitude:.4},{longitude:.4}");
+        let Ok(points_data) = make_nws_request::<PointsResponse>(&self.http, &points_url).await
+        else {
             return Ok(CallToolResult::error(vec![ContentBlock::text(
                 "Unable to fetch forecast data for this location.",
             )]));
         };
 
         let forecast_url = points_data.properties.forecast;
-        let Ok(forecast_data) = make_nws_request::<ForecastResponse>(&forecast_url).await else {
+        let Ok(forecast_data) =
+            make_nws_request::<ForecastResponse>(&self.http, &forecast_url).await
+        else {
             return Ok(CallToolResult::error(vec![ContentBlock::text(
                 "Unable to fetch detailed forecast.",
             )]));

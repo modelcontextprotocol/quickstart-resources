@@ -37,7 +37,7 @@ module HelperMethods
   end
 
   def format_alert(alert)
-    <<~ALERT
+    <<~ALERT.chomp
       Event: #{alert[:event]}
       Area: #{alert[:area]}
       Severity: #{alert[:severity]}
@@ -177,8 +177,9 @@ class GetForecast < MCP::Tool
   )
 
   def self.call(latitude:, longitude:, server_context: nil)
-    # First get the forecast grid endpoint.
-    points_data = make_nws_request("#{NWS_API_BASE}/points/#{latitude},#{longitude}")
+    # First get the forecast grid endpoint. NWS redirects coordinates with more
+    # than 4 decimal places, so round them.
+    points_data = make_nws_request(format("%s/points/%.4f,%.4f", NWS_API_BASE, latitude, longitude))
     forecast_url = points_data.dig("properties", "forecast") if points_data.is_a?(Hash)
     return error_response("Unable to fetch forecast data for this location.") unless forecast_url
 
@@ -205,7 +206,7 @@ class GetForecast < MCP::Tool
     }
 
     text = forecast[:periods].map do |period|
-      <<~FORECAST
+      <<~FORECAST.chomp
         #{period[:name]}:
         Temperature: #{period[:temperature]}°#{period[:temperature_unit]}
         Wind: #{period[:wind_speed]} #{period[:wind_direction]}
