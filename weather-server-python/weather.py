@@ -3,11 +3,12 @@ from typing import Annotated, Any
 import httpx2
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, Field
 
-# Initialize the MCP server
-mcp = MCPServer("weather")
+# Initialize the MCP server. With `subscriptions=False` it doesn't claim to send
+# list-change notifications, which it never does.
+mcp = MCPServer("weather", version="1.0.0", subscriptions=False)
 
 # Constants
 NWS_API_BASE = "https://api.weather.gov"
@@ -34,12 +35,10 @@ class Alert(BaseModel):
     instructions: str = Field(description="What people in the area should do")
 
 
+# Revision 2026-07-28 allows a top-level array, but 2025-11-25 clients reject
+# one, and the SDK does not yet convert it for them, so wrap the list.
 class Alerts(BaseModel):
-    """The output schema of get_alerts.
-
-    Revision 2026-07-28 allows a top-level array here, but 2025-11-25 clients
-    reject one, and the SDK does not yet convert it for them, so wrap the list.
-    """
+    """Active weather alerts for a US state."""
 
     alerts: list[Alert] = Field(description="Active alerts, empty if there are none")
 
@@ -56,7 +55,7 @@ class Period(BaseModel):
 
 
 class Forecast(BaseModel):
-    """The output schema of get_forecast."""
+    """The forecast for a location."""
 
     latitude: float = Field(description="Latitude the forecast is for")
     longitude: float = Field(description="Longitude the forecast is for")
@@ -75,10 +74,35 @@ async def make_nws_request(url: str) -> dict[str, Any] | None:
             return None
 
 
+def format_alert(alert: Alert) -> str:
+    return "\n".join(
+        [
+            f"Event: {alert.event}",
+            f"Area: {alert.area}",
+            f"Severity: {alert.severity}",
+            f"Description: {alert.description}",
+            f"Instructions: {alert.instructions}",
+        ]
+    )
+
+
+def format_period(period: Period) -> str:
+    return "\n".join(
+        [
+            f"{period.name}:",
+            f"Temperature: {period.temperature}°{period.temperature_unit}",
+            f"Wind: {period.wind_speed} {period.wind_direction}",
+            f"Forecast: {period.detailed_forecast}",
+        ]
+    )
+
+
+# Returning a CallToolResult sends hand-formatted text alongside the structured
+# content; returning the model alone would send its JSON as the text.
 @mcp.tool(title="Get Weather Alerts", annotations=WEATHER_TOOL_ANNOTATIONS)
 async def get_alerts(
     state: Annotated[str, Field(min_length=2, max_length=2, description="Two-letter US state code (e.g. CA, NY)")],
-) -> Alerts:
+) -> Annotated[CallToolResult, Alerts]:
     """Get weather alerts for a US state."""
     state_code = state.upper()
     url = f"{NWS_API_BASE}/alerts/active/area/{state_code}"
@@ -91,7 +115,7 @@ async def get_alerts(
     #
     # `or` rather than a `get` default: NWS sends these fields as explicit
     # nulls rather than omitting them, and a default only covers a missing key.
-    return Alerts(
+    alerts = Alerts(
         alerts=[
             Alert(
                 event=props.get("event") or "Unknown",
@@ -104,22 +128,32 @@ async def get_alerts(
         ]
     )
 
+    if alerts.alerts:
+        text = "\n---\n".join(format_alert(alert) for alert in alerts.alerts)
+    else:
+        text = f"No active alerts for {state_code}."
+    return CallToolResult(
+        content=[TextContent(type="text", text=text)],
+        structured_content=alerts.model_dump(mode="json"),
+    )
+
 
 @mcp.tool(title="Get Weather Forecast", annotations=WEATHER_TOOL_ANNOTATIONS)
 async def get_forecast(
     latitude: Annotated[float, Field(ge=-90, le=90, description="Latitude of the location")],
     longitude: Annotated[float, Field(ge=-180, le=180, description="Longitude of the location")],
-) -> Forecast:
+) -> Annotated[CallToolResult, Forecast]:
     """Get weather forecast for a location."""
-    # First get the forecast grid endpoint
-    points_url = f"{NWS_API_BASE}/points/{latitude},{longitude}"
+    # First get the forecast grid endpoint. NWS redirects coordinates with more
+    # than 4 decimal places, so round them.
+    points_url = f"{NWS_API_BASE}/points/{latitude:.4f},{longitude:.4f}"
     points_data = await make_nws_request(points_url)
 
-    if not points_data:
+    # Get the forecast URL from the points response
+    forecast_url = (points_data or {}).get("properties", {}).get("forecast")
+    if not forecast_url:
         raise ToolError("Unable to fetch forecast data for this location.")
 
-    # Get the forecast URL from the points response
-    forecast_url = points_data["properties"]["forecast"]
     forecast_data = await make_nws_request(forecast_url)
 
     if not forecast_data:
@@ -129,7 +163,7 @@ async def get_forecast(
     if not periods:
         raise ToolError("No forecast periods available.")
 
-    return Forecast(
+    forecast = Forecast(
         latitude=latitude,
         longitude=longitude,
         periods=[
@@ -143,6 +177,11 @@ async def get_forecast(
             )
             for period in periods
         ],
+    )
+
+    return CallToolResult(
+        content=[TextContent(type="text", text="\n---\n".join(format_period(period) for period in forecast.periods))],
+        structured_content=forecast.model_dump(mode="json"),
     )
 
 

@@ -13,7 +13,10 @@ async function makeNWSRequest<T>(url: string): Promise<T | null> {
   };
 
   try {
-    const response = await fetch(url, { headers });
+    const response = await fetch(url, {
+      headers,
+      signal: AbortSignal.timeout(30_000),
+    });
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -36,7 +39,7 @@ interface AlertFeature {
 
 interface ForecastPeriod {
   name?: string;
-  temperature?: number;
+  temperature: number;
   temperatureUnit?: string;
   windSpeed?: string;
   windDirection?: string;
@@ -86,7 +89,7 @@ const forecastOutputSchema = z.object({
     .array(
       z.object({
         name: z.string(),
-        temperature: z.number().nullable(),
+        temperature: z.number().int(),
         temperature_unit: z.string(),
         wind_speed: z.string(),
         wind_direction: z.string(),
@@ -107,19 +110,15 @@ function formatAlert(alert: Alert): string {
     `Severity: ${alert.severity}`,
     `Description: ${alert.description}`,
     `Instructions: ${alert.instructions}`,
-    "---",
   ].join("\n");
 }
 
 function formatPeriod(period: Forecast["periods"][number]): string {
   return [
     `${period.name}:`,
-    period.temperature === null
-      ? "Temperature: Unknown"
-      : `Temperature: ${period.temperature}°${period.temperature_unit}`,
+    `Temperature: ${period.temperature}°${period.temperature_unit}`,
     `Wind: ${period.wind_speed} ${period.wind_direction}`,
-    period.detailed_forecast,
-    "---",
+    `Forecast: ${period.detailed_forecast}`,
   ].join("\n");
 }
 
@@ -177,7 +176,7 @@ function buildServer(): McpServer {
       const text =
         alerts.length === 0
           ? `No active alerts for ${stateCode}.`
-          : `Active alerts for ${stateCode}:\n\n${alerts.map(formatAlert).join("\n")}`;
+          : alerts.map(formatAlert).join("\n---\n");
 
       return { content: [{ type: "text", text }], structuredContent: { alerts } };
     },
@@ -230,7 +229,7 @@ function buildServer(): McpServer {
         // Only show the next 5 periods.
         periods: rawPeriods.slice(0, 5).map((period) => ({
           name: period.name ?? "Unknown",
-          temperature: period.temperature ?? null,
+          temperature: period.temperature,
           temperature_unit: period.temperatureUnit ?? "F",
           wind_speed: period.windSpeed ?? "Unknown",
           wind_direction: period.windDirection ?? "Unknown",
@@ -238,9 +237,7 @@ function buildServer(): McpServer {
         })),
       };
 
-      const text = `Forecast for ${latitude}, ${longitude}:\n\n${forecast.periods
-        .map(formatPeriod)
-        .join("\n")}`;
+      const text = forecast.periods.map(formatPeriod).join("\n---\n");
 
       return { content: [{ type: "text", text }], structuredContent: forecast };
     },

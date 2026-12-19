@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -18,6 +19,8 @@ const (
 	NWSAPIBase = "https://api.weather.gov"
 	UserAgent  = "weather-app/1.0"
 )
+
+var httpClient = &http.Client{Timeout: 30 * time.Second}
 
 type ForecastInput struct {
 	Latitude  float64 `json:"latitude"`
@@ -137,8 +140,7 @@ func makeNWSRequest[T any](ctx context.Context, url string) (*T, error) {
 	req.Header.Set("User-Agent", UserAgent)
 	req.Header.Set("Accept", "application/geo+json")
 
-	client := http.DefaultClient
-	resp, err := client.Do(req)
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("failed to make request to %s: %w", url, err)
 	}
@@ -158,22 +160,18 @@ func makeNWSRequest[T any](ctx context.Context, url string) (*T, error) {
 }
 
 func formatAlert(alert Alert) string {
-	return fmt.Sprintf(`
-Event: %s
+	return fmt.Sprintf(`Event: %s
 Area: %s
 Severity: %s
 Description: %s
-Instructions: %s
-`, alert.Event, alert.Area, alert.Severity, alert.Description, alert.Instructions)
+Instructions: %s`, alert.Event, alert.Area, alert.Severity, alert.Description, alert.Instructions)
 }
 
-func formatPeriod(period ForecastPeriod) string {
-	return fmt.Sprintf(`
-%s:
+func formatPeriod(period Period) string {
+	return fmt.Sprintf(`%s:
 Temperature: %d°%s
 Wind: %s %s
-Forecast: %s
-`, period.Name, period.Temperature, period.TemperatureUnit,
+Forecast: %s`, period.Name, period.Temperature, period.TemperatureUnit,
 		period.WindSpeed, period.WindDirection, period.DetailedForecast)
 }
 
@@ -182,7 +180,7 @@ func getForecast(ctx context.Context, req *mcp.CallToolRequest, input ForecastIn
 ) {
 	// The SDK sends an error's text to the client as is, so these messages are
 	// written for the model to read and match the other four servers.
-	pointsURL := fmt.Sprintf("%s/points/%f,%f", NWSAPIBase, input.Latitude, input.Longitude)
+	pointsURL := fmt.Sprintf("%s/points/%.4f,%.4f", NWSAPIBase, input.Latitude, input.Longitude)
 	pointsData, err := makeNWSRequest[PointsResponse](ctx, pointsURL)
 	if err != nil || pointsData.Properties.Forecast == "" {
 		return nil, Forecast{}, errors.New("Unable to fetch forecast data for this location.")
@@ -220,7 +218,7 @@ func getForecast(ctx context.Context, req *mcp.CallToolRequest, input ForecastIn
 	}
 
 	var formatted []string
-	for _, period := range periods {
+	for _, period := range published {
 		formatted = append(formatted, formatPeriod(period))
 	}
 	result := &mcp.CallToolResult{
