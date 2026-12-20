@@ -11,7 +11,8 @@
  * Then connects with the SDK, which negotiates 2026-07-28 where the server
  * supports it, lists tools, and checks the tools honour what they advertise:
  *
- *  - the server exposes exactly `get_alerts` and `get_forecast`;
+ *  - the server exposes exactly `get_alerts` and `get_forecast`, each with an
+ *    `outputSchema`;
  *  - every tool declares the same annotations (read-only, open-world);
  *  - every `outputSchema` still has an `object` root;
  *  - every tool that declares an `outputSchema` is called, and the result must
@@ -225,6 +226,13 @@ async function testServer(command: string, args: string[]) {
     if (JSON.stringify(names) !== JSON.stringify(EXPECTED_TOOLS)) {
       throw new Error(`expected tools ${EXPECTED_TOOLS.join(", ")}, got ${names.join(", ")}`);
     }
+    // Every result check below runs only on tools with an output schema, so a
+    // tool that dropped its schema would otherwise skip them all.
+    for (const tool of tools) {
+      if (!tool.outputSchema) {
+        throw new Error(`${tool.name} declares no outputSchema`);
+      }
+    }
     assertObjectRoots(tools, client.getNegotiatedProtocolVersion() ?? "negotiated");
 
     for (const tool of tools) {
@@ -241,8 +249,6 @@ async function testServer(command: string, args: string[]) {
 
     let checked = 0;
     for (const tool of tools) {
-      if (!tool.outputSchema) continue;
-
       const toolArgs = argumentsFor(tool.name);
       if (!toolArgs) {
         console.error(`  - ${tool.name}: no known arguments, skipping call`);
