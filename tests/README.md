@@ -6,7 +6,7 @@ This directory contains smoke tests for the MCP quickstart examples. These tests
 
 The smoke tests verify:
 
-- **Servers**: Each weather server (Python, TypeScript, Rust, Go, Ruby) can start, respond to MCP protocol requests, and honour the output schemas it advertises
+- **Servers**: Each weather server (Python, TypeScript, Rust, Go, Ruby) can start, respond to MCP protocol requests, honour the output schemas it advertises, and behave the same as the other four: same tool names, same text and same error message
 - **Clients**: Each MCP client (Python, TypeScript, Ruby, Go, Rust) can connect to a mock server and list tools
 - **Tool loop**: Each client (Python, TypeScript, Ruby, Go, Rust) runs a query through a scripted tool-use loop against a fake Anthropic API and forwards tool results correctly
 
@@ -20,7 +20,13 @@ It then connects with the TypeScript SDK in `auto` mode, which negotiates `2026-
 
 Listing tools is not enough to catch a broken structured result, so each server test also **calls** every tool that declares an `outputSchema` and checks the answer: the result must carry `structuredContent`, it must conform to the declared schema (the SDK validates this and throws on a mismatch), and it must be an object.
 
+Each result must also carry a text block that matches the structured content in the format all five servers share: for `get_forecast`, one block per period (`Tonight:`, `Temperature: 36°F`, `Wind: …`, `Forecast: …`) separated by `---`, and the same for `get_alerts`, or `No active alerts for CA.` when there are none. The test rebuilds the expected text from the result's own structured content, rather than comparing one server's live output with another's, so the check stays exact while NWS data changes between runs. Whitespace differences don't count.
+
 Tool calls reach the live NWS API. When it is unreachable the tools return an error result, which the test reports as a skip rather than a failure — someone else's outage should not fail the build.
+
+## Same behavior in every server
+
+Each server test also checks that the server exposes exactly `get_alerts` and `get_forecast`, and calls `get_alerts` for the unknown state `ZZ`, which must return an error result with the shared message `Unable to fetch alerts for ZZ.`. That message is the same whether NWS rejects the state or can't be reached, so this check never skips. The Python SDK puts `Error executing tool get_alerts: ` in front of the message, and the test allows for it.
 
 ## Tool loop
 
@@ -68,17 +74,18 @@ All five clients are covered, including Rust: it calls the Messages API directly
 
 Each server test:
 
-1. Builds/prepares the server if needed (a failed build prints its compiler output rather than swallowing it)
+1. Builds the server (always, so it never runs a binary left over from older source; a failed build prints its compiler output rather than swallowing it)
 2. Uses `mcp-test-client.ts` to connect to the server via stdio
 3. Negotiates a protocol era with `mode: "auto"` — one `server/discover` probe, falling back to the `2025-11-25` `initialize` handshake
-4. Lists tools, then calls each tool that declares an `outputSchema` and checks the structured result against it
-5. Reports pass/fail
+4. Lists tools and checks their names, then calls each tool that declares an `outputSchema` and checks the structured result against it and the text against the structured result
+5. Calls `get_alerts` for `ZZ` and checks the error message
+6. Reports pass/fail
 
 ### Client Tests
 
 Each client test:
 
-1. Builds/prepares the client if needed
+1. Builds the client
 2. Runs the client CLI without an ANTHROPIC_API_KEY
 3. The client connects to a mock server, lists tools, and exits gracefully
 4. Verifies the client can connect and communicate via MCP protocol
@@ -92,7 +99,7 @@ The key is set to the empty string rather than unset. Every client loads `.env` 
 
 ### mcp-test-client.ts
 
-A minimal MCP client that connects to a server, initializes the session, and lists available tools. Used to test servers without requiring a full client implementation.
+A minimal MCP client that connects to a server, lists its tools and calls them, and runs the server checks described above. Used to test servers without requiring a full client implementation.
 
 **Usage**:
 

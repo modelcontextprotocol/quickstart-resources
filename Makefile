@@ -31,8 +31,8 @@ fmt: fmt-python fmt-go fmt-rust
 
 build: build-typescript build-go build-rust
 
-# smoke-test.sh builds only what is missing, so rebuild first to avoid
-# testing stale binaries.
+# smoke-test.sh rebuilds each example it tests too; building here first
+# reports a compile error before any test runs.
 test: build
 	./tests/smoke-test.sh
 
