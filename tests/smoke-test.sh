@@ -61,8 +61,7 @@ test_weather_server_rust() {
 
     # Determine which binary to use
     local server_bin
-    server_bin=$(resolve_binary "${server_dir}/target/release/weather" \
-        || resolve_binary "${server_dir}/target/debug/weather") || {
+    server_bin=$(resolve_binary "${server_dir}/target/release/weather") || {
         print_error "no weather binary found in ${server_dir}/target"
         return 1
     }
@@ -165,8 +164,7 @@ test_mcp_client_rust() {
     ensure_built "${client_dir}" mcp-client-rust || return 1
 
     local client_bin
-    client_bin=$(resolve_binary "${client_dir}/target/release/mcp-client-rust" \
-        || resolve_binary "${client_dir}/target/debug/mcp-client-rust") || {
+    client_bin=$(resolve_binary "${client_dir}/target/release/mcp-client-rust") || {
         print_error "no mcp-client-rust binary found in ${client_dir}/target"
         return 1
     }
@@ -231,8 +229,7 @@ test_tool_loop_rust() {
     ensure_built "${client_dir}" mcp-client-rust || return 1
 
     local client_bin
-    client_bin=$(resolve_binary "${client_dir}/target/release/mcp-client-rust" \
-        || resolve_binary "${client_dir}/target/debug/mcp-client-rust") || {
+    client_bin=$(resolve_binary "${client_dir}/target/release/mcp-client-rust") || {
         print_error "no mcp-client-rust binary found in ${client_dir}/target"
         return 1
     }

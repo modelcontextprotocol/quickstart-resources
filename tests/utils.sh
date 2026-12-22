@@ -79,17 +79,14 @@ setup_test() {
     TOOL_LOOP_TEST="${PROJECT_ROOT}/tests/helpers/build/tool-loop-test.js"
 }
 
-# Ensure test helpers are built
+# Build the test helpers, always, for the same reason ensure_built does.
 ensure_helpers_built() {
-    if [ ! -f "${TEST_CLIENT}" ] || [ ! -f "${MOCK_SERVER}" ] || [ ! -f "${TOOL_LOOP_TEST}" ]; then
-        print_error "Test helpers not built"
-        print_header "Building test helpers..."
-        cd "${PROJECT_ROOT}/tests/helpers" || return 1
-        npm install >/dev/null 2>&1
-        npm run build >/dev/null 2>&1
-        cd - >/dev/null || return 1
-        print_success "Test helpers built"
+    cd "${PROJECT_ROOT}/tests/helpers" || return 1
+    if [ ! -d "node_modules" ]; then
+        run_build "npm install in tests/helpers" npm install || return 1
     fi
+    run_build "npm run build in tests/helpers" npm run build || return 1
+    cd - >/dev/null || return 1
 }
 
 # Run a build step, showing its output only if it fails.
@@ -108,11 +105,14 @@ run_build() {
     fi
 }
 
-# Ensure a project directory is built (TypeScript/Rust/Go)
+# Build a project directory (TypeScript/Rust/Go)
 #
 # `bin` is the name of the binary a Rust or Go project produces (unused for
-# TypeScript). Rust names it after the package, so it is looked for under
-# target/; Go is told to write it to `bin` in the project directory.
+# TypeScript). Rust names it after the package and writes it to
+# target/release/; Go is told to write it to `bin` in the project directory.
+#
+# Always builds, so a test never runs a binary left over from older source.
+# Each build is incremental, so this costs little when nothing changed.
 #
 # Returns rather than exits, for the same reason check_dependency does: one
 # project failing to build should fail its own test, not abort the suite
@@ -127,20 +127,15 @@ ensure_built() {
         run_build "npm install in ${dir}" npm install || return 1
     fi
 
-    # Build TypeScript if needed
-    if [ -f "tsconfig.json" ] && [ ! -f "build/index.js" ]; then
+    if [ -f "tsconfig.json" ]; then
         run_build "npm run build in ${dir}" npm run build || return 1
     fi
 
-    # Build Rust if needed
-    if [ -f "Cargo.toml" ] \
-        && ! resolve_binary "target/release/${bin}" >/dev/null \
-        && ! resolve_binary "target/debug/${bin}" >/dev/null; then
+    if [ -f "Cargo.toml" ]; then
         run_build "cargo build in ${dir}" cargo build --release || return 1
     fi
 
-    # Build Go if needed
-    if [ -f "go.mod" ] && ! resolve_binary "${bin}" >/dev/null; then
+    if [ -f "go.mod" ]; then
         run_build "go build in ${dir}" go build -o "${bin}$(exe_suffix)" . || return 1
     fi
 }

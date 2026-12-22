@@ -11,11 +11,16 @@
  * Then connects with the SDK, which negotiates 2026-07-28 where the server
  * supports it, lists tools, and checks the tools honour what they advertise:
  *
+ *  - the server exposes exactly `get_alerts` and `get_forecast`, each with an
+ *    `outputSchema`;
  *  - every tool declares the same annotations (read-only, open-world);
  *  - every `outputSchema` still has an `object` root;
  *  - every tool that declares an `outputSchema` is called, and the result must
  *    carry `structuredContent` (the SDK validates it against the schema for us
- *    and throws on a mismatch) that is an object, not an array.
+ *    and throws on a mismatch) that is an object, not an array, plus a text
+ *    block that matches the shared text format (see `expectedText`);
+ *  - `get_alerts` for an unknown state returns an error result with the shared
+ *    message.
  */
 
 import { Client } from "@modelcontextprotocol/client";
@@ -40,6 +45,61 @@ const EXPECTED_ANNOTATIONS = {
   idempotentHint: true,
   openWorldHint: true,
 } as const;
+
+/** The tool names every weather server exposes. */
+const EXPECTED_TOOLS = ["get_alerts", "get_forecast"];
+
+/** The state the error-path call uses; NWS has no such area. */
+const UNKNOWN_STATE = "ZZ";
+
+/**
+ * The text a tool's result must carry, rebuilt from its own structured content
+ * in the format all five servers share. Comparing against this, rather than
+ * against another server's live output, keeps the check exact while NWS data
+ * changes between runs.
+ */
+function expectedText(name: string, args: Record<string, unknown>, structured: any): string | undefined {
+  if (name === "get_alerts") {
+    if (structured.alerts.length === 0) {
+      return `No active alerts for ${String(args.state).toUpperCase()}.`;
+    }
+    return structured.alerts
+      .map((alert: any) =>
+        [
+          `Event: ${alert.event}`,
+          `Area: ${alert.area}`,
+          `Severity: ${alert.severity}`,
+          `Description: ${alert.description}`,
+          `Instructions: ${alert.instructions}`,
+        ].join("\n"),
+      )
+      .join("\n---\n");
+  }
+  if (name === "get_forecast") {
+    return structured.periods
+      .map((period: any) =>
+        [
+          `${period.name}:`,
+          `Temperature: ${period.temperature}°${period.temperature_unit}`,
+          `Wind: ${period.wind_speed} ${period.wind_direction}`,
+          `Forecast: ${period.detailed_forecast}`,
+        ].join("\n"),
+      )
+      .join("\n---\n");
+  }
+  return undefined;
+}
+
+/** Collapses runs of whitespace, so line-ending and indentation differences don't count. */
+function normalize(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/** The text of a result's first content block, or undefined if that block isn't text. */
+function firstText(result: { content?: unknown }): string | undefined {
+  const block = (result.content as { type?: string; text?: string }[] | undefined)?.[0];
+  return block?.type === "text" ? block.text : undefined;
+}
 
 function argumentsFor(name: string): Record<string, unknown> | undefined {
   return TOOL_ARGUMENTS.find(({ match }) => match.test(name))?.args;
@@ -162,6 +222,17 @@ async function testServer(command: string, args: string[]) {
 
     const { tools } = await client.listTools();
     console.error(`✓ Listed ${tools.length} tools`);
+    const names = tools.map((tool) => tool.name).sort();
+    if (JSON.stringify(names) !== JSON.stringify(EXPECTED_TOOLS)) {
+      throw new Error(`expected tools ${EXPECTED_TOOLS.join(", ")}, got ${names.join(", ")}`);
+    }
+    // Every result check below runs only on tools with an output schema, so a
+    // tool that dropped its schema would otherwise skip them all.
+    for (const tool of tools) {
+      if (!tool.outputSchema) {
+        throw new Error(`${tool.name} declares no outputSchema`);
+      }
+    }
     assertObjectRoots(tools, client.getNegotiatedProtocolVersion() ?? "negotiated");
 
     for (const tool of tools) {
@@ -178,8 +249,6 @@ async function testServer(command: string, args: string[]) {
 
     let checked = 0;
     for (const tool of tools) {
-      if (!tool.outputSchema) continue;
-
       const toolArgs = argumentsFor(tool.name);
       if (!toolArgs) {
         console.error(`  - ${tool.name}: no known arguments, skipping call`);
@@ -210,11 +279,40 @@ async function testServer(command: string, args: string[]) {
         throw new Error(`${tool.name} returned an array as structuredContent; expected an object`);
       }
 
-      console.error(`✓ ${tool.name}: structuredContent is an object, matching its schema`);
+      const text = firstText(result);
+      if (text === undefined) {
+        throw new Error(`${tool.name} returned no text content block`);
+      }
+      const expected = expectedText(tool.name, toolArgs, result.structuredContent);
+      if (expected !== undefined && normalize(text) !== normalize(expected)) {
+        throw new Error(
+          `${tool.name}'s text doesn't match the shared format.\n` +
+            `Expected:\n${expected}\nGot:\n${text}`,
+        );
+      }
+
+      console.error(`✓ ${tool.name}: structuredContent is an object, matching its schema, and the text matches it`);
       checked += 1;
     }
 
     console.error(`✓ Verified structured content for ${checked} tools`);
+
+    // The error message is the same whether NWS rejects the state or can't be
+    // reached, so this check needs no skip. The Python SDK prefixes the message
+    // with "Error executing tool get_alerts: ".
+    const errorResult = await client.callTool({
+      name: "get_alerts",
+      arguments: { state: UNKNOWN_STATE },
+    });
+    const errorText = firstText(errorResult)?.replace(/^Error executing tool get_alerts: /, "");
+    const expectedError = `Unable to fetch alerts for ${UNKNOWN_STATE}.`;
+    if (!errorResult.isError || errorText !== expectedError) {
+      throw new Error(
+        `get_alerts for ${UNKNOWN_STATE} should return an error result "${expectedError}", ` +
+          `got isError=${errorResult.isError}, text ${JSON.stringify(firstText(errorResult))}`,
+      );
+    }
+    console.error(`✓ get_alerts for ${UNKNOWN_STATE}: error result with the shared message`);
     console.error("✓ Server test passed");
     await client.close();
     process.exit(0);
