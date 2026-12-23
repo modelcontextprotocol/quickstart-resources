@@ -96,33 +96,35 @@ class GetAlerts < MCP::Tool
     required: ["alerts"]
   )
 
-  def self.call(state:, server_context: nil)
-    state_code = state.upcase
-    data = make_nws_request("#{NWS_API_BASE}/alerts/active/area/#{state_code}")
-    return error_response("Unable to fetch alerts for #{state_code}.") unless data.is_a?(Hash) && data["features"]
+  class << self
+    def call(state:, server_context: nil)
+      state_code = state.upcase
+      data = make_nws_request("#{NWS_API_BASE}/alerts/active/area/#{state_code}")
+      return error_response("Unable to fetch alerts for #{state_code}.") unless data.is_a?(Hash) && data["features"]
 
-    # No alerts is an empty list, not an error.
-    alerts = data["features"].map do |feature|
-      properties = feature["properties"] || {}
-      {
-        event: properties["event"] || "Unknown",
-        area: properties["areaDesc"] || "Unknown",
-        severity: properties["severity"] || "Unknown",
-        description: properties["description"] || "No description available",
-        instructions: properties["instruction"] || "No specific instructions provided"
-      }
+      # No alerts is an empty list, not an error.
+      alerts = data["features"].map do |feature|
+        properties = feature["properties"] || {}
+        {
+          event: properties["event"] || "Unknown",
+          area: properties["areaDesc"] || "Unknown",
+          severity: properties["severity"] || "Unknown",
+          description: properties["description"] || "No description available",
+          instructions: properties["instruction"] || "No specific instructions provided"
+        }
+      end
+
+      text = if alerts.empty?
+        "No active alerts for #{state_code}."
+      else
+        alerts.map { |alert| format_alert(alert) }.join("\n---\n")
+      end
+
+      MCP::Tool::Response.new(
+        [{ type: "text", text: text }],
+        structured_content: { alerts: alerts }
+      )
     end
-
-    text = if alerts.empty?
-      "No active alerts for #{state_code}."
-    else
-      alerts.map { |alert| format_alert(alert) }.join("\n---\n")
-    end
-
-    MCP::Tool::Response.new(
-      [{ type: "text", text: text }],
-      structured_content: { alerts: alerts }
-    )
   end
 end
 
@@ -176,48 +178,50 @@ class GetForecast < MCP::Tool
     required: ["latitude", "longitude", "periods"]
   )
 
-  def self.call(latitude:, longitude:, server_context: nil)
-    # First get the forecast grid endpoint. NWS redirects coordinates with more
-    # than 4 decimal places, so round them.
-    points_data = make_nws_request(format("%s/points/%.4f,%.4f", NWS_API_BASE, latitude, longitude))
-    forecast_url = points_data.dig("properties", "forecast") if points_data.is_a?(Hash)
-    return error_response("Unable to fetch forecast data for this location.") unless forecast_url
+  class << self
+    def call(latitude:, longitude:, server_context: nil)
+      # First get the forecast grid endpoint. NWS redirects coordinates with more
+      # than 4 decimal places, so round them.
+      points_data = make_nws_request(format("%s/points/%.4f,%.4f", NWS_API_BASE, latitude, longitude))
+      forecast_url = points_data.dig("properties", "forecast") if points_data.is_a?(Hash)
+      return error_response("Unable to fetch forecast data for this location.") unless forecast_url
 
-    forecast_data = make_nws_request(forecast_url)
-    return error_response("Unable to fetch detailed forecast.") unless forecast_data.is_a?(Hash)
+      forecast_data = make_nws_request(forecast_url)
+      return error_response("Unable to fetch detailed forecast.") unless forecast_data.is_a?(Hash)
 
-    # Only show the next 5 periods.
-    periods = (forecast_data.dig("properties", "periods") || []).first(5)
-    return error_response("No forecast periods available.") if periods.empty?
+      # Only show the next 5 periods.
+      periods = (forecast_data.dig("properties", "periods") || []).first(5)
+      return error_response("No forecast periods available.") if periods.empty?
 
-    forecast = {
-      latitude: latitude,
-      longitude: longitude,
-      periods: periods.map do |period|
-        {
-          name: period["name"],
-          temperature: period["temperature"],
-          temperature_unit: period["temperatureUnit"],
-          wind_speed: period["windSpeed"],
-          wind_direction: period["windDirection"],
-          detailed_forecast: period["detailedForecast"]
-        }
-      end
-    }
+      forecast = {
+        latitude: latitude,
+        longitude: longitude,
+        periods: periods.map do |period|
+          {
+            name: period["name"],
+            temperature: period["temperature"],
+            temperature_unit: period["temperatureUnit"],
+            wind_speed: period["windSpeed"],
+            wind_direction: period["windDirection"],
+            detailed_forecast: period["detailedForecast"]
+          }
+        end
+      }
 
-    text = forecast[:periods].map do |period|
-      <<~FORECAST.chomp
-        #{period[:name]}:
-        Temperature: #{period[:temperature]}°#{period[:temperature_unit]}
-        Wind: #{period[:wind_speed]} #{period[:wind_direction]}
-        Forecast: #{period[:detailed_forecast]}
-      FORECAST
-    end.join("\n---\n")
+      text = forecast[:periods].map do |period|
+        <<~FORECAST.chomp
+          #{period[:name]}:
+          Temperature: #{period[:temperature]}°#{period[:temperature_unit]}
+          Wind: #{period[:wind_speed]} #{period[:wind_direction]}
+          Forecast: #{period[:detailed_forecast]}
+        FORECAST
+      end.join("\n---\n")
 
-    MCP::Tool::Response.new(
-      [{ type: "text", text: text }],
-      structured_content: forecast
-    )
+      MCP::Tool::Response.new(
+        [{ type: "text", text: text }],
+        structured_content: forecast
+      )
+    end
   end
 end
 
