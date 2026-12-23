@@ -39,7 +39,7 @@ To use the server from Claude Desktop, add it to `claude_desktop_config.json` an
 }
 ```
 
-Replace `/ABSOLUTE/PATH/TO` with the absolute path to your clone of this repository. On Windows, write the path with double backslashes (`\\`) or forward slashes, and add `.exe` to the binary name.
+Replace `/ABSOLUTE/PATH/TO/quickstart-resources` with the absolute path to your clone of this repository. On Windows, build the server with `go build -o weather.exe`, because `-o` adds no extension, then point `command` at `weather.exe` and write the path with double backslashes (`\\`) or forward slashes.
 
 ## Tool annotations
 

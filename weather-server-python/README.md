@@ -42,7 +42,7 @@ To use the server from Claude Desktop, add it to `claude_desktop_config.json` an
 }
 ```
 
-Replace `/ABSOLUTE/PATH/TO` with the absolute path to your clone of this repository. On Windows, write the path with double backslashes (`\\`) or forward slashes.
+Replace `/ABSOLUTE/PATH/TO/quickstart-resources` with the absolute path to your clone of this repository. On Windows, write the path with double backslashes (`\\`) or forward slashes.
 
 ## Tool annotations
 
