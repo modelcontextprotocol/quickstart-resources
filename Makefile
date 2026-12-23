@@ -76,7 +76,7 @@ fmt-go:
 # The binary names are the ones smoke-test.sh runs. `go build -o` adds no
 # `.exe` on Windows, so add it to replace the binary the smoke tests pick.
 build-go:
-	cd weather-server-go && go build -o server$$(go env GOEXE) .
+	cd weather-server-go && go build -o weather$$(go env GOEXE) .
 	cd mcp-client-go && go build -o mcp-client-go$$(go env GOEXE) .
 
 lint-rust:

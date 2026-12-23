@@ -32,6 +32,10 @@ Type a question (for example, "What's the weather in Sacramento?") and Claude an
 
 Without an `ANTHROPIC_API_KEY`, the client still connects, prints the server's tools, and exits — useful for verifying the MCP wiring without credentials.
 
+## Protocol negotiation
+
+With the `MCP::Client::Stdio` transport, `MCP::Client#connect` defaults to `mode: :auto`: it probes `server/discover` for `2026-07-28` and falls back to the `2025-11-25` `initialize` handshake, so no negotiation setup is needed here.
+
 ## Structured content
 
 The spec says clients SHOULD validate structured results against the schema the tool declares, and this SDK's client does not do it for you — `MCP::Client::Tool#output_schema` hands back the raw schema from the wire and nothing checks results against it. So the client compiles each declared schema once at connect time with `MCP::Tool::OutputSchema.new` and validates every non-error result.
@@ -41,5 +45,3 @@ The two channels go to different readers: `content` is forwarded to the model, w
 Before a tool result goes to the model, the client converts it to the Messages API's block types. Text stays text, a PNG, JPEG, GIF or WebP image becomes an image block, and a text resource becomes its text. Anything else, such as audio, becomes a placeholder like `[unsupported result type: audio]`, so the model knows something was there. Empty text is dropped, because the Messages API rejects empty text blocks. A result with structured content and no text is sent as its JSON. A call the server rejects goes back to the model as a failed tool result, so it can correct itself, rather than ending the query.
 
 Every request sends the same short system prompt. When a reply stops early, the client says so: `[Reply cut off at the max_tokens limit]` when it ran out of tokens, and `[The model declined to answer; the query is not kept in history]` when the model refused. A reply that was cut off, refused, empty or stopped at the tool-turn limit is not added to the history, and a query that fails with an error is dropped from it, so the next request stays valid.
-
-`MCP::Client::Stdio` offers `2026-07-28` by default, so no negotiation setup is needed here.

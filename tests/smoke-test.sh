@@ -73,11 +73,11 @@ test_weather_server_rust() {
 test_weather_server_go() {
     check_dependency go || return 1
     local server_dir="${PROJECT_ROOT}/weather-server-go"
-    ensure_built "${server_dir}" server || return 1
+    ensure_built "${server_dir}" weather || return 1
 
     local server_bin
-    server_bin=$(resolve_binary "${server_dir}/server") || {
-        print_error "no server binary found in ${server_dir}"
+    server_bin=$(resolve_binary "${server_dir}/weather") || {
+        print_error "no weather binary found in ${server_dir}"
         return 1
     }
 
