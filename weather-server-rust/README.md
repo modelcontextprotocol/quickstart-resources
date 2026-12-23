@@ -11,7 +11,7 @@ This example accompanies the [Build an MCP server](https://modelcontextprotocol.
 
 - Rust 1.88+ and Cargo
 
-## Build and run
+## Run the server
 
 ```bash
 cargo build --release
@@ -31,9 +31,21 @@ cd ../mcp-client-rust
 cargo run -- ../weather-server-rust/target/release/weather
 ```
 
-## Input limits
+## Connect to Claude Desktop
 
-Both tools declare the same input limits as the other four servers: `state` must be exactly two characters, `latitude` between -90 and 90, and `longitude` between -180 and 180. rmcp publishes these limits in the input schema but does not check arguments against them, so an out-of-range call reaches the NWS API and comes back as an ordinary tool error, such as `Unable to fetch alerts for CAL.`. The other four SDKs reject such a call before the tool runs.
+To use the server from Claude Desktop, add it to `claude_desktop_config.json` and restart Claude Desktop. The [Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server) tutorial shows where the file is on each platform.
+
+```json
+{
+  "mcpServers": {
+    "weather": {
+      "command": "/ABSOLUTE/PATH/TO/quickstart-resources/weather-server-rust/target/release/weather"
+    }
+  }
+}
+```
+
+Replace `/ABSOLUTE/PATH/TO/quickstart-resources` with the absolute path to your clone of this repository. On Windows, write the path with double backslashes (`\\`) or forward slashes, and add `.exe` to the binary name.
 
 ## Tool annotations
 
@@ -44,3 +56,7 @@ Both tools declare the same [annotations](https://modelcontextprotocol.io/specif
 Both tools declare an `output_schema` and return `structured_content`, and both return an object: `get_alerts` returns `{"alerts": [...]}`, with an empty list when there are none.
 
 Revision `2026-07-28` is the first to allow a top-level array as the root of an output schema (see [Structured Content](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#structured-content) in the spec), but `2025-11-25` and earlier require an object, and that is still the revision most clients negotiate. rmcp sends an array schema as written on every connection rather than converting it, and an older client rejects it. So all five servers wrap the list in an object, and a `2025-11-25` client sees the same `get_alerts` as a `2026-07-28` one. They can return a bare array once every SDK converts it for older clients; see [#272](https://github.com/modelcontextprotocol/quickstart-resources/issues/272).
+
+## Input limits
+
+Both tools declare the same input limits as the other four servers: `state` must be exactly two characters, `latitude` between -90 and 90, and `longitude` between -180 and 180. rmcp publishes these limits in the input schema but does not check arguments against them, so an out-of-range call reaches the NWS API and comes back as an ordinary tool error, such as `Unable to fetch alerts for CAL.`. The other four SDKs reject such a call before the tool runs.

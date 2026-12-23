@@ -36,6 +36,10 @@ Type a question (for example, "What's the weather in Sacramento?") and Claude an
 
 Without an `ANTHROPIC_API_KEY`, the client still connects, prints the server's tools, and exits — useful for verifying the MCP wiring without credentials.
 
+## Protocol negotiation
+
+`Client.Connect` offers `2026-07-28` by default: it probes `server/discover` and falls back to the `2025-11-25` `initialize` handshake, so no negotiation setup is needed here. `ClientSessionOptions.ProtocolVersion` picks another revision.
+
 ## Structured content
 
 The SDK does not validate tool output, so this client compiles each declared `outputSchema` at connect time and checks results against it — the spec's client-side SHOULD. It uses [`jsonschema-go`](https://pkg.go.dev/github.com/google/jsonschema-go/jsonschema), already an SDK dependency.

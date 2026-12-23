@@ -11,7 +11,7 @@ This example accompanies the [Build an MCP server](https://modelcontextprotocol.
 
 - Go 1.25+
 
-## Build and run
+## Run the server
 
 ```bash
 go build -o weather
@@ -24,6 +24,22 @@ The server communicates over stdio, so running it directly just waits for a clie
 cd ../mcp-client-go
 go run . ../weather-server-go/weather
 ```
+
+## Connect to Claude Desktop
+
+To use the server from Claude Desktop, add it to `claude_desktop_config.json` and restart Claude Desktop. The [Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server) tutorial shows where the file is on each platform.
+
+```json
+{
+  "mcpServers": {
+    "weather": {
+      "command": "/ABSOLUTE/PATH/TO/quickstart-resources/weather-server-go/weather"
+    }
+  }
+}
+```
+
+Replace `/ABSOLUTE/PATH/TO/quickstart-resources` with the absolute path to your clone of this repository. On Windows, build the server with `go build -o weather.exe`, because `-o` adds no extension, then point `command` at `weather.exe` and write the path with double backslashes (`\\`) or forward slashes.
 
 ## Tool annotations
 

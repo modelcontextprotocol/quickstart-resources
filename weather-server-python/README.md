@@ -27,13 +27,22 @@ cd ../mcp-client-python
 uv run client.py uv --directory ../weather-server-python run weather.py
 ```
 
-## Errors
+## Connect to Claude Desktop
 
-A failed call returns an error result with the same message as the other four servers, such as `Unable to fetch alerts for ZZ.`. The SDK puts `Error executing tool get_alerts: ` in front of the message raised in a `ToolError`.
+To use the server from Claude Desktop, add it to `claude_desktop_config.json` and restart Claude Desktop. The [Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server) tutorial shows where the file is on each platform.
 
-## Capabilities
+```json
+{
+  "mcpServers": {
+    "weather": {
+      "command": "uv",
+      "args": ["--directory", "/ABSOLUTE/PATH/TO/quickstart-resources/weather-server-python", "run", "weather.py"]
+    }
+  }
+}
+```
 
-The server has only tools, but `MCPServer` always advertises the `prompts` and `resources` capabilities as well, and has no option to turn them off, so a client that lists them gets empty lists. The other four servers advertise `tools` only.
+Replace `/ABSOLUTE/PATH/TO/quickstart-resources` with the absolute path to your clone of this repository. On Windows, write the path with double backslashes (`\\`) or forward slashes.
 
 ## Tool annotations
 
@@ -46,3 +55,11 @@ Both tools declare an output schema and return `structured_content`, and both re
 Each tool returns a `CallToolResult` annotated with its model, such as `Annotated[CallToolResult, Forecast]`, so that the text block carries the same formatted text as the other four servers. A tool that returns only the model gets that model's JSON as its text.
 
 Revision `2026-07-28` is the first to allow a top-level array as the root of an output schema (see [Structured Content](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#structured-content) in the spec), but `2025-11-25` and earlier require an object, and that is still the revision most clients negotiate. This SDK does not convert an array schema for an older client: `tools/list` fails with an internal error, so the client gets no tools at all. So all five servers wrap the list in an object, and a `2025-11-25` client sees the same `get_alerts` as a `2026-07-28` one. They can return a bare array once every SDK converts it for older clients; see [#272](https://github.com/modelcontextprotocol/quickstart-resources/issues/272).
+
+## Errors
+
+A failed call returns an error result with the same message as the other four servers, such as `Unable to fetch alerts for ZZ.`. The SDK puts `Error executing tool get_alerts: ` in front of the message raised in a `ToolError`.
+
+## Capabilities
+
+The server has only tools, but `MCPServer` always advertises the `prompts` and `resources` capabilities as well, and has no option to turn them off, so a client that lists them gets empty lists. The other four servers advertise `tools` only.
