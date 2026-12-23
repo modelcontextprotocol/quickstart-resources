@@ -11,10 +11,11 @@ This example accompanies the [Build an MCP client](https://modelcontextprotocol.
 
 ## Setup
 
-Export your API key, or put it in a `.env` file in this directory (the `.env` file is optional):
+Put your API key in a `.env` file (or export `ANTHROPIC_API_KEY` in your shell):
 
 ```bash
-export ANTHROPIC_API_KEY=your-api-key-here
+cp .env.example .env
+# then edit .env and add your key
 ```
 
 ## Run the client
@@ -31,15 +32,9 @@ Type a question (for example, "What's the weather in Sacramento?") and Claude an
 
 Without an `ANTHROPIC_API_KEY`, the client still connects, prints the server's tools, and exits — useful for verifying the MCP wiring without credentials.
 
-## Talking to Claude
-
-There is no official Anthropic SDK for Rust, so this client calls the [Messages API](https://docs.anthropic.com/en/api/messages) over HTTP with `reqwest`. That keeps the request shape visible, and it means an assistant turn can be fed back exactly as it arrived. Claude requires that: the blocks it sends must return unchanged on the next request, a thinking block's `signature` included, and a wrapper type that models only text and tool calls would drop the rest.
-
-`ANTHROPIC_BASE_URL` overrides the endpoint, as it does in the official SDKs for the other languages.
-
 ## Protocol negotiation
 
-rmcp's `serve` only performs the legacy `2025-11-25` `initialize` handshake, so this client uses `serve_with_lifecycle` with `ClientLifecycleMode::Auto` instead: one `server/discover` probe for `2026-07-28`, falling back to `initialize`. Matching the Python and TypeScript clients' `auto` mode, it also makes this era's features reachable — an array-rooted `outputSchema`, for one, which `get_alerts` uses. The negotiated revision is printed on connect.
+rmcp's `serve` only performs the legacy `2025-11-25` `initialize` handshake, so this client uses `serve_with_lifecycle` with `ClientLifecycleMode::Auto` instead: one `server/discover` probe for `2026-07-28`, falling back to `initialize`. This matches the `auto` mode of the other four clients. The negotiated revision is printed on connect.
 
 ## Structured content
 
@@ -50,3 +45,9 @@ The two channels go to different readers: `content` is forwarded to the model, w
 Before a tool result goes to the model, the client converts it to the Messages API's block types. Text stays text, a PNG, JPEG, GIF or WebP image becomes an image block, and a text resource becomes its text. Anything else, such as audio, becomes a placeholder like `[unsupported result type: audio]`, so the model knows something was there. Empty text is dropped, because the Messages API rejects empty text blocks. A result with structured content and no text is sent as its JSON. A call the server rejects goes back to the model as a failed tool result, so it can correct itself, rather than ending the query.
 
 Every request sends the same short system prompt. When a reply stops early, the client says so: `[Reply cut off at the max_tokens limit]` when it ran out of tokens, and `[The model declined to answer; the query is not kept in history]` when the model refused. A reply that was cut off, refused, empty or stopped at the tool-turn limit is not added to the history, and a query that fails with an error is dropped from it, so the next request stays valid.
+
+## Talking to Claude
+
+There is no official Anthropic SDK for Rust, so this client calls the [Messages API](https://docs.anthropic.com/en/api/messages) over HTTP with `reqwest`. That keeps the request shape visible, and it means an assistant turn can be fed back exactly as it arrived. Claude requires that: the blocks it sends must return unchanged on the next request, a thinking block's `signature` included, and a wrapper type that models only text and tool calls would drop the rest.
+
+`ANTHROPIC_BASE_URL` overrides the endpoint, as it does in the official SDKs for the other languages.

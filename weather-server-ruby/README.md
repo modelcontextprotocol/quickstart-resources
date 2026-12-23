@@ -12,20 +12,38 @@ This example accompanies the [Build an MCP server](https://modelcontextprotocol.
 - Ruby 3.4+
 - Bundler
 
-## Setup and run
+## Run the server
 
 ```bash
 bundle install
 bundle exec ruby weather.rb
 ```
 
-The server communicates over stdio, so running it directly just waits for a client on stdin. To see it in action, launch it from the Ruby client example in this repository:
+The server communicates over stdio, so running it directly just waits for a client on stdin. To see it in action, launch it from one of the client examples in this repository, for example:
 
 ```bash
 cd ../mcp-client-ruby
 bundle install
 bundle exec ruby client.rb ruby ../weather-server-ruby/weather.rb
 ```
+
+## Connect to Claude Desktop
+
+To use the server from Claude Desktop, add it to `claude_desktop_config.json` and restart Claude Desktop. The [Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server) tutorial shows where the file is on each platform.
+
+```json
+{
+  "mcpServers": {
+    "weather": {
+      "command": "bundle",
+      "args": ["exec", "ruby", "weather.rb"],
+      "cwd": "/ABSOLUTE/PATH/TO/quickstart-resources/weather-server-ruby"
+    }
+  }
+}
+```
+
+Replace `/ABSOLUTE/PATH/TO` with the absolute path to your clone of this repository. On Windows, write the path with double backslashes (`\\`) or forward slashes.
 
 ## Tool annotations
 
@@ -40,11 +58,3 @@ Revision `2026-07-28` is the first to allow a top-level array as the root of an 
 Because a tool that declares an `output_schema` MUST return conforming structured content, the failure paths return an error result rather than a bare text one — error results are exempt from that requirement. "No alerts" is an empty list, not an error.
 
 The tools also return a human-readable `content` block, which the SDK leaves alone.
-
-## Known limitation: strict `2026-07-28` clients reject this server
-
-The `mcp` gem never emits the `resultType` field on results. The 2026-07-28 schema makes it mandatory — "Servers implementing this protocol version MUST include this field" — so a client that enforces the revision rejects every response, including `tools/list`, before it ever reaches the structured content.
-
-There is no way to set it from user code: `MCP::Server` accepts `ttl_ms:` and `cache_scope:` for the SEP-2549 cache hints, but nothing for `resultType`. The gem's own client does not check the field, so the gap is invisible when a Ruby client talks to a Ruby server, and only appears cross-SDK.
-
-Until the gem emits `resultType`, this example is verified only against the Ruby client.
