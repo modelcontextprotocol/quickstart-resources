@@ -5,29 +5,30 @@ PYTHON_DIRS := weather-server-python mcp-client-python
 TS_DIRS     := weather-server-typescript mcp-client-typescript tests/helpers
 GO_DIRS     := weather-server-go mcp-client-go
 RUST_DIRS   := weather-server-rust mcp-client-rust
+RUBY_DIRS   := weather-server-ruby mcp-client-ruby
 RUBY_FILES  := weather-server-ruby/weather.rb mcp-client-ruby/client.rb
 
 .PHONY: help check lint fmt build test \
 	lint-python lint-typescript lint-go lint-rust lint-ruby \
-	fmt-python fmt-go fmt-rust \
+	fmt-python fmt-go fmt-rust fmt-ruby \
 	build-typescript build-go build-rust
 
 help:
 	@echo "make check   lint, then build and run the smoke tests"
 	@echo "make lint    check formatting and lint every example"
-	@echo "make fmt     format Python, Go and Rust in place"
+	@echo "make fmt     format Python, Go, Rust and Ruby in place"
 	@echo "make build   rebuild the TypeScript, Go and Rust examples"
 	@echo "make test    rebuild, then run tests/smoke-test.sh"
 	@echo "Per language: lint-{python,typescript,go,rust,ruby},"
-	@echo "  fmt-{python,go,rust}, build-{typescript,go,rust}"
+	@echo "  fmt-{python,go,rust,ruby}, build-{typescript,go,rust}"
 
-# Lint first, then test, even under `make -j`: both install npm packages.
+# Lint first, then test, even under `make -j`: both install packages.
 check: lint
 	$(MAKE) test
 
 lint: lint-python lint-typescript lint-go lint-rust lint-ruby
 
-fmt: fmt-python fmt-go fmt-rust
+fmt: fmt-python fmt-go fmt-rust fmt-ruby
 
 build: build-typescript build-go build-rust
 
@@ -98,4 +99,13 @@ lint-ruby:
 		out=$$(ruby -wc $$f 2>&1) || { echo "$$out"; exit 1; }; \
 		echo "$$out"; \
 		if echo "$$out" | grep -q 'warning:'; then exit 1; fi; \
+	done
+	@set -e; for d in $(RUBY_DIRS); do \
+		echo "== rubocop $$d"; \
+		(cd $$d && (bundle check >/dev/null 2>&1 || bundle install --quiet) && bundle exec rubocop); \
+	done
+
+fmt-ruby:
+	@set -e; for d in $(RUBY_DIRS); do \
+		(cd $$d && (bundle check >/dev/null 2>&1 || bundle install --quiet) && bundle exec rubocop -a); \
 	done
