@@ -3,12 +3,12 @@ name = "mcp-client"
 version = "0.1.0"
 description = "A simple MCP client"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "anthropic>=2.20.0",
-    "mcp>=2.3.0",
+    "mcp>=2.4.0",
     # client.py imports TextContent from mcp_types, which `mcp` pins exactly.
-    "mcp-types>=2.2.0",
+    "mcp-types>=2.4.0",
     "python-dotenv>=1.2.4",
 ]
 
@@ -19,7 +19,7 @@ dev = [
 
 [tool.ruff]
 line-length = 120
-target-version = "py310"
+target-version = "py311"
 extend-exclude = ["README.md"]
 
 [tool.ruff.lint]

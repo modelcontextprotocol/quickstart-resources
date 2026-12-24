@@ -60,7 +60,7 @@ All five clients are covered, including Rust: it calls the Messages API directly
 
 - **Node.js** 20+ (required by the 2.0 MCP SDK packages)
 - **npm** (for Node.js dependencies)
-- **Python** 3.10+
+- **Python** 3.11+
 - **uv** (Python package manager)
 - **Rust** stable
 - **Cargo** (for Rust builds)

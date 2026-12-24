@@ -6,8 +6,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, Field
 
-# Initialize the MCP server. With `subscriptions=False` it doesn't claim to send
-# list-change notifications, which it never does.
+# Initialize the MCP server.
 mcp = MCPServer("weather", version="1.0.0", subscriptions=False)
 
 # Constants
@@ -15,8 +14,7 @@ NWS_API_BASE = "https://api.weather.gov"
 USER_AGENT = "weather-app/1.0"
 
 # Hints for hosts: both tools only read data, and they read it from an outside
-# service (the NWS API). Hints are not guarantees; a host decides how far to
-# trust them.
+# service (the NWS API).
 WEATHER_TOOL_ANNOTATIONS = ToolAnnotations(
     read_only_hint=True,
     destructive_hint=False,
@@ -35,8 +33,6 @@ class Alert(BaseModel):
     instructions: str = Field(description="What people in the area should do")
 
 
-# Revision 2026-07-28 allows a top-level array, but 2025-11-25 clients reject
-# one, and the SDK does not yet convert it for them, so wrap the list.
 class Alerts(BaseModel):
     """Active weather alerts for a US state."""
 
