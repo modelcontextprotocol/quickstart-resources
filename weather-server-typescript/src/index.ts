@@ -64,8 +64,8 @@ interface ForecastResponse {
 
 /**
  * The output schema of `get_alerts`. Revision 2026-07-28 allows a top-level
- * array, but the other SDKs still send one to 2025-11-25 clients, which reject
- * it, so all five servers wrap the list in an object for now.
+ * array, but the Go, Rust and Ruby SDKs still send one to 2025-11-25 clients,
+ * which reject it, so all five servers wrap the list in an object for now.
  */
 const alertsOutputSchema = z.object({
   alerts: z
