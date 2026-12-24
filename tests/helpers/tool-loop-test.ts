@@ -61,7 +61,7 @@ import { spawn } from "node:child_process";
 import http from "node:http";
 import { IMAGE_DATA, RESOURCE_TEXT, STRUCTURED_ONLY_VALUE } from "./mock-values.js";
 
-/** Sonnet 5 thinks adaptively; the clients reserve this much for it. */
+/** The model thinks adaptively; the clients reserve this much for it. */
 const EXPECTED_MAX_TOKENS = 10000;
 /** How many tools the mock server lists. */
 const MOCK_TOOL_COUNT = 5;

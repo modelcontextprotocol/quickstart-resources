@@ -13,8 +13,8 @@ use std::time::Duration;
 use tokio::io::{self, AsyncBufReadExt, BufReader};
 use tokio::process::Command;
 
-const MODEL_ANTHROPIC: &str = "claude-sonnet-5";
-/// Sonnet 5 thinks adaptively unless told otherwise, and max_tokens caps thinking
+const MODEL_ANTHROPIC: &str = "claude-haiku-5-5";
+/// The model thinks adaptively unless told otherwise, and max_tokens caps thinking
 /// plus the reply, so leave room for both.
 const MAX_TOKENS: u32 = 10000;
 const MAX_TOOL_TURNS: usize = 10;
