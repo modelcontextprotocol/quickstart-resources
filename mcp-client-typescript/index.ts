@@ -9,8 +9,8 @@ import dotenv from "dotenv";
 
 dotenv.config({ quiet: true }); // load environment variables from .env
 
-const ANTHROPIC_MODEL = "claude-sonnet-5";
-// Sonnet 5 thinks adaptively unless told otherwise, and max_tokens caps thinking
+const ANTHROPIC_MODEL = "claude-haiku-5-5";
+// The model thinks adaptively unless told otherwise, and max_tokens caps thinking
 // plus the reply, so leave room for both.
 const MAX_TOKENS = 10000;
 const MAX_TOOL_TURNS = 10;

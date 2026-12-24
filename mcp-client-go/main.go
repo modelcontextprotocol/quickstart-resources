@@ -18,9 +18,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-var model = anthropic.ModelClaudeSonnet5
+var model = anthropic.ModelClaudeHaiku5_5
 
-// Sonnet 5 thinks adaptively unless told otherwise, and max_tokens caps thinking
+// The model thinks adaptively unless told otherwise, and max_tokens caps thinking
 // plus the reply, so leave room for both.
 const maxTokens = 10000
 const maxToolTurns = 10
