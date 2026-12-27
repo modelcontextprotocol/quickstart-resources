@@ -52,7 +52,7 @@ var alertsInputSchema = map[string]any{
 	"type": "object",
 	"properties": map[string]any{
 		"state": map[string]any{
-			"type": "string", "minLength": 2, "maxLength": 2,
+			"type": "string", "minLength": 2, "maxLength": 2, "pattern": "^[A-Za-z]{2}$",
 			"description": "Two-letter US state code (e.g. CA, NY)",
 		},
 	},

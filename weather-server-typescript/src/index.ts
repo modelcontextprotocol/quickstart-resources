@@ -148,6 +148,7 @@ function buildServer(): McpServer {
         state: z
           .string()
           .length(2)
+          .regex(/^[A-Za-z]{2}$/)
           .describe("Two-letter US state code (e.g. CA, NY)"),
       }),
       outputSchema: alertsOutputSchema,

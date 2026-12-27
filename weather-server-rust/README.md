@@ -33,7 +33,7 @@ cargo run -- ../weather-server-rust/target/release/weather
 
 ## Input limits
 
-Both tools declare the same input limits as the other four servers: `state` must be exactly two characters, `latitude` between -90 and 90, and `longitude` between -180 and 180. rmcp publishes these limits in the input schema but does not check arguments against them, so an out-of-range call reaches the NWS API and comes back as an ordinary tool error, such as `Unable to fetch alerts for CAL.`. The other four SDKs reject such a call before the tool runs.
+Both tools declare the same input limits as the other four servers: `state` must be two ASCII letters (for example `CA` or `NY`), `latitude` between -90 and 90, and `longitude` between -180 and 180. rmcp publishes these limits in the input schema but does not check arguments against them, so `get_alerts` checks `state` itself and returns an error result for an invalid state without calling the NWS API. The other four SDKs reject an invalid `state` before the tool runs. An out-of-range `get_forecast` call still reaches the NWS API and comes back as an ordinary tool error.
 
 ## Tool annotations
 

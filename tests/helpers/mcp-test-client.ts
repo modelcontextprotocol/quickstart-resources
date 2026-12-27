@@ -19,6 +19,8 @@
  *    carry `structuredContent` (the SDK validates it against the schema for us
  *    and throws on a mismatch) that is an object, not an array, plus a text
  *    block that matches the shared text format (see `expectedText`);
+ *  - `get_alerts` publishes the shared `state` pattern and rejects values that
+ *    do not match, such as `..` and `CAL`, without calling NWS;
  *  - `get_alerts` for an unknown state returns an error result with the shared
  *    message.
  */
@@ -51,6 +53,12 @@ const EXPECTED_TOOLS = ["get_alerts", "get_forecast"];
 
 /** The state the error-path call uses; NWS has no such area. */
 const UNKNOWN_STATE = "ZZ";
+
+/** The `state` input pattern every weather server must publish. */
+const STATE_PATTERN = "^[A-Za-z]{2}$";
+
+/** Values that match the old two-character limit but are not two ASCII letters. */
+const INVALID_STATES = ["..", "CAL"];
 
 /**
  * The text a tool's result must carry, rebuilt from its own structured content
@@ -110,6 +118,16 @@ function rootType(schema: unknown): string | undefined {
   if (typeof schema !== "object" || schema === null) return undefined;
   const type = (schema as { type?: unknown }).type;
   return typeof type === "string" ? type : undefined;
+}
+
+/** The advertised `state` input schema for `get_alerts`, if present. */
+function alertsStateSchema(tools: { name: string; inputSchema?: unknown }[]): Record<string, unknown> | undefined {
+  const tool = tools.find(({ name }) => name === "get_alerts");
+  if (typeof tool?.inputSchema !== "object" || tool.inputSchema === null) return undefined;
+  const properties = (tool.inputSchema as { properties?: unknown }).properties;
+  if (typeof properties !== "object" || properties === null) return undefined;
+  const state = (properties as { state?: unknown }).state;
+  return typeof state === "object" && state !== null ? (state as Record<string, unknown>) : undefined;
 }
 
 /** Fails unless every tool's `outputSchema`, where it declares one, has an object root. */
@@ -235,6 +253,15 @@ async function testServer(command: string, args: string[]) {
     }
     assertObjectRoots(tools, client.getNegotiatedProtocolVersion() ?? "negotiated");
 
+    const stateSchema = alertsStateSchema(tools);
+    if (stateSchema?.pattern !== STATE_PATTERN) {
+      throw new Error(
+        `get_alerts state schema should declare pattern ${STATE_PATTERN}, ` +
+          `got ${JSON.stringify(stateSchema?.pattern)}`,
+      );
+    }
+    console.error(`✓ get_alerts state schema declares pattern ${STATE_PATTERN}`);
+
     for (const tool of tools) {
       for (const [hint, value] of Object.entries(EXPECTED_ANNOTATIONS)) {
         const actual = tool.annotations?.[hint as keyof typeof EXPECTED_ANNOTATIONS];
@@ -313,6 +340,23 @@ async function testServer(command: string, args: string[]) {
       );
     }
     console.error(`✓ get_alerts for ${UNKNOWN_STATE}: error result with the shared message`);
+
+    for (const state of INVALID_STATES) {
+      const invalidResult = await client.callTool({
+        name: "get_alerts",
+        arguments: { state },
+      });
+      const invalidText = firstText(invalidResult);
+      if (!invalidResult.isError || invalidText?.includes("Unable to fetch alerts for")) {
+        throw new Error(
+          `get_alerts for ${JSON.stringify(state)} should be rejected without calling NWS, ` +
+            `got isError=${invalidResult.isError}, text ${JSON.stringify(invalidText)}`,
+        );
+      }
+    }
+    console.error(
+      `✓ get_alerts rejects ${INVALID_STATES.map((state) => JSON.stringify(state)).join(" and ")} without calling NWS`,
+    );
     console.error("✓ Server test passed");
     await client.close();
     process.exit(0);

@@ -101,7 +101,15 @@ def format_period(period: Period) -> str:
 # content; returning the model alone would send its JSON as the text.
 @mcp.tool(title="Get Weather Alerts", annotations=WEATHER_TOOL_ANNOTATIONS)
 async def get_alerts(
-    state: Annotated[str, Field(min_length=2, max_length=2, description="Two-letter US state code (e.g. CA, NY)")],
+    state: Annotated[
+        str,
+        Field(
+            min_length=2,
+            max_length=2,
+            pattern=r"^[A-Za-z]{2}$",
+            description="Two-letter US state code (e.g. CA, NY)",
+        ),
+    ],
 ) -> Annotated[CallToolResult, Alerts]:
     """Get weather alerts for a US state."""
     state_code = state.upper()
