@@ -63,12 +63,15 @@ build-typescript:
 		npm --prefix $$d run --silent build; \
 	done
 
+# Latest staticcheck for Go 1.25 (go-sdk uses v0.8.2 on Go 1.26).
+STATICCHECK_VERSION := v0.7.0
+
 lint-go:
 	@set -e; for d in $(GO_DIRS); do \
-		echo "== gofmt, go vet $$d"; \
+		echo "== gofmt, go vet, staticcheck $$d"; \
 		unformatted=$$(cd $$d && gofmt -l .); \
 		if [ -n "$$unformatted" ]; then echo "needs gofmt: $$unformatted"; exit 1; fi; \
-		(cd $$d && go vet ./...); \
+		(cd $$d && go vet ./... && go run honnef.co/go/tools/cmd/staticcheck@$(STATICCHECK_VERSION) ./...); \
 	done
 
 fmt-go:

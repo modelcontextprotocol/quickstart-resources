@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -175,25 +174,30 @@ Forecast: %s`, period.Name, period.Temperature, period.TemperatureUnit,
 		period.WindSpeed, period.WindDirection, period.DetailedForecast)
 }
 
+func errorResult(text string) *mcp.CallToolResult {
+	return &mcp.CallToolResult{
+		Content: []mcp.Content{&mcp.TextContent{Text: text}},
+		IsError: true,
+	}
+}
+
 func getForecast(ctx context.Context, req *mcp.CallToolRequest, input ForecastInput) (
 	*mcp.CallToolResult, Forecast, error,
 ) {
-	// The SDK sends an error's text to the client as is, so these messages are
-	// written for the model to read and match the other four servers.
 	pointsURL := fmt.Sprintf("%s/points/%.4f,%.4f", NWSAPIBase, input.Latitude, input.Longitude)
 	pointsData, err := makeNWSRequest[PointsResponse](ctx, pointsURL)
 	if err != nil || pointsData.Properties.Forecast == "" {
-		return nil, Forecast{}, errors.New("Unable to fetch forecast data for this location.")
+		return errorResult("Unable to fetch forecast data for this location."), Forecast{}, nil
 	}
 
 	forecastData, err := makeNWSRequest[ForecastResponse](ctx, pointsData.Properties.Forecast)
 	if err != nil {
-		return nil, Forecast{}, errors.New("Unable to fetch detailed forecast.")
+		return errorResult("Unable to fetch detailed forecast."), Forecast{}, nil
 	}
 
 	periods := forecastData.Properties.Periods
 	if len(periods) == 0 {
-		return nil, Forecast{}, errors.New("No forecast periods available.")
+		return errorResult("No forecast periods available."), Forecast{}, nil
 	}
 
 	// Show next 5 periods
@@ -201,14 +205,7 @@ func getForecast(ctx context.Context, req *mcp.CallToolRequest, input ForecastIn
 
 	published := make([]Period, 0, len(periods))
 	for _, period := range periods {
-		published = append(published, Period{
-			Name:             period.Name,
-			Temperature:      period.Temperature,
-			TemperatureUnit:  period.TemperatureUnit,
-			WindSpeed:        period.WindSpeed,
-			WindDirection:    period.WindDirection,
-			DetailedForecast: period.DetailedForecast,
-		})
+		published = append(published, Period(period))
 	}
 
 	forecast := Forecast{
@@ -239,7 +236,7 @@ func getAlerts(ctx context.Context, req *mcp.CallToolRequest, input AlertsInput)
 
 	alertsData, err := makeNWSRequest[AlertsResponse](ctx, alertsURL)
 	if err != nil {
-		return nil, Alerts{}, fmt.Errorf("Unable to fetch alerts for %s.", stateCode)
+		return errorResult(fmt.Sprintf("Unable to fetch alerts for %s.", stateCode)), Alerts{}, nil
 	}
 
 	// No alerts is an empty list, not an error. make, not a nil slice, so it
