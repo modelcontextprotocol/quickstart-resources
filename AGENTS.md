@@ -38,7 +38,7 @@ Run `make check` before opening a pull request. It runs the linters and formatte
 | Python     | `ruff check`, `ruff format --check`                                                                  |
 | TypeScript | `tsc --noEmit`                                                                                       |
 | Go         | `gofmt -l`, `go vet`                                                                                 |
-| Rust       | `cargo fmt --check`, `cargo clippy -D warnings`                                                      |
+| Rust       | `cargo fmt --check`, `cargo clippy --all-features -D warnings` (stable `rustfmt.toml` from `rust-sdk`) |
 | Ruby       | `ruby -wc` (failing on warnings), `bundle exec rubocop` (`rubocop-shopify`, following `ruby-sdk`)    |
 
 `make fmt` fixes formatting for Python, Go, Rust and Ruby.

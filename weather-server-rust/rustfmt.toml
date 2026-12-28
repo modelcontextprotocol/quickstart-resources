@@ -1,0 +1,5 @@
+# Matches modelcontextprotocol/rust-sdk's rustfmt.toml, keeping only the options
+# supported on stable rustfmt (omitting group_imports and imports_granularity).
+style_edition = "2024"
+max_width = 100
+newline_style = "Unix"
