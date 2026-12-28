@@ -89,14 +89,21 @@ class MCPClient:
         )
 
         # The tools are listed once, here; this client doesn't follow later changes.
-        response = await self.client.list_tools()
+        tools = []
+        cursor: str | None = None
+        while True:
+            response = await self.client.list_tools(cursor=cursor)
+            tools.extend(response.tools)
+            if not response.next_cursor:
+                break
+            cursor = response.next_cursor
+
         self.tools = [
-            {"name": tool.name, "description": tool.description, "input_schema": tool.input_schema}
-            for tool in response.tools
+            {"name": tool.name, "description": tool.description, "input_schema": tool.input_schema} for tool in tools
         ]
         print(
             f"\nConnected over protocol {self.client.protocol_version} with tools:",
-            [tool.name for tool in response.tools],
+            [tool.name for tool in tools],
         )
 
     async def process_query(self, query: str) -> str:
