@@ -83,7 +83,7 @@ build-go:
 lint-rust:
 	@set -e; for d in $(RUST_DIRS); do \
 		echo "== rustfmt, clippy $$d"; \
-		(cd $$d && cargo fmt --check && cargo clippy --quiet --all-targets -- -D warnings); \
+		(cd $$d && cargo fmt --check && cargo clippy --quiet --all-targets --all-features -- -D warnings); \
 	done
 
 fmt-rust:
