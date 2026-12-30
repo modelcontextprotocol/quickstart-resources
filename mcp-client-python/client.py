@@ -12,8 +12,8 @@ from mcp_types import CallToolResult, EmbeddedResource, ImageContent, Implementa
 
 load_dotenv()  # load environment variables from .env
 
-ANTHROPIC_MODEL = "claude-sonnet-5"
-# Sonnet 5 thinks adaptively unless told otherwise, and max_tokens caps thinking
+ANTHROPIC_MODEL = "claude-haiku-5-5"
+# The model thinks adaptively unless told otherwise, and max_tokens caps thinking
 # plus the reply, so leave room for both.
 MAX_TOKENS = 10000
 MAX_TOOL_TURNS = 10
