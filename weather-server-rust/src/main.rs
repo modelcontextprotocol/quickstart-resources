@@ -171,7 +171,7 @@ pub struct MCPForecastRequest {
 #[derive(serde::Deserialize, JsonSchema)]
 pub struct MCPAlertRequest {
     /// Two-letter US state code (e.g. CA, NY)
-    #[schemars(length(equal = 2))]
+    #[schemars(length(equal = 2), regex(pattern = "^[A-Za-z]{2}$"))]
     state: String,
 }
 
@@ -208,6 +208,12 @@ impl Weather {
         &self,
         Parameters(MCPAlertRequest { state }): Parameters<MCPAlertRequest>,
     ) -> Result<CallToolResult, ErrorData> {
+        if state.len() != 2 || !state.bytes().all(|b| b.is_ascii_alphabetic()) {
+            return Ok(CallToolResult::error(vec![ContentBlock::text(format!(
+                "Invalid state code: {state}. State must be two ASCII letters."
+            ))]));
+        }
+
         let state = state.to_uppercase();
         let url = format!("{NWS_API_BASE}/alerts/active/area/{state}");
 

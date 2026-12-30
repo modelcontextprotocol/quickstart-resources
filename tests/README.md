@@ -28,6 +28,8 @@ Tool calls reach the live NWS API. When it is unreachable the tools return an er
 
 Each server test also checks that the server exposes exactly `get_alerts` and `get_forecast`, each with an `outputSchema` (otherwise the result checks above would skip it), and calls `get_alerts` for the unknown state `ZZ`, which must return an error result with the shared message `Unable to fetch alerts for ZZ.`. That message is the same whether NWS rejects the state or can't be reached, so this check never skips. The Python SDK puts `Error executing tool get_alerts: ` in front of the message, and the test allows for it.
 
+It also checks that `get_alerts` advertises `^[A-Za-z]{2}$` as the `state` pattern, and calls it with `..` and `CAL`; both must return an error result whose text is not the shared `Unable to fetch alerts for` message, proving the input was rejected before an NWS request.
+
 ## Tool loop
 
 Connecting and listing tools does not exercise the chat loop, so each client is also driven through nine scripted queries with `tool-loop-test.ts`. No real API is involved: the helper starts a fake Anthropic Messages API on a loopback port and hands it to the client through `ANTHROPIC_BASE_URL`, which every quickstart SDK reads. The client talks to the mock MCP server as in the no-key test. The helper types each query only after the client shows its `Query:` prompt, as a person would.
