@@ -6,7 +6,7 @@ This example accompanies the [Build an MCP client](https://modelcontextprotocol.
 
 ## Prerequisites
 
-- Python 3.10+
+- Python 3.11+
 - [uv](https://docs.astral.sh/uv/)
 - An [Anthropic API key](https://console.anthropic.com/) (optional — see below)
 

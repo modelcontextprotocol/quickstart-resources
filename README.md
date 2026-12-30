@@ -32,7 +32,7 @@ The [`tests`](./tests) directory contains the smoke tests that run in CI against
 Each example only needs its own language toolchain. To work across the whole repository (for example, to run the smoke tests) you need:
 
 - **Node.js** 24+ and **npm**
-- **Python** 3.10+ and **uv**
+- **Python** 3.11+ and **uv**
 - **Go** 1.25+
 - **Rust** 1.88+ and **Cargo**
 - **Ruby** 3.4+ and **Bundler**

@@ -3,12 +3,12 @@ name = "weather"
 version = "0.1.0"
 description = "A simple MCP weather server"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 # httpx2, not httpx: `mcp` already depends on httpx2, so adding httpx would
 # install a second HTTP stack alongside it.
 dependencies = [
     "httpx2>=2.14.0",
-    "mcp[cli]>=2.3.0",
+    "mcp[cli]>=2.4.0",
     # weather.py imports BaseModel, Field, and RootModel directly. RootModel is v2-only.
     "pydantic>=2.14.4",
 ]
@@ -27,7 +27,7 @@ weather = "weather:main"
 
 [tool.ruff]
 line-length = 120
-target-version = "py310"
+target-version = "py311"
 extend-exclude = ["README.md"]
 
 [tool.ruff.lint]
