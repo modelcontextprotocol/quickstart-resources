@@ -12,7 +12,7 @@ This example accompanies the [Build an MCP server](https://modelcontextprotocol.
 - Node.js 24+
 - npm
 
-## Build and run
+## Run the server
 
 ```bash
 npm install
@@ -27,6 +27,23 @@ cd ../mcp-client-typescript
 npm install && npm run build
 node build/index.js node ../weather-server-typescript/build/index.js
 ```
+
+## Connect to Claude Desktop
+
+To use the server from Claude Desktop, add it to `claude_desktop_config.json` and restart Claude Desktop. The [Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server) tutorial shows where the file is on each platform.
+
+```json
+{
+  "mcpServers": {
+    "weather": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/TO/quickstart-resources/weather-server-typescript/build/index.js"]
+    }
+  }
+}
+```
+
+Replace `/ABSOLUTE/PATH/TO/quickstart-resources` with the absolute path to your clone of this repository. On Windows, write the path with double backslashes (`\\`) or forward slashes.
 
 ## Tool annotations
 
