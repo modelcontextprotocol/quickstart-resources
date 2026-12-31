@@ -12,7 +12,7 @@ This example accompanies the [Build an MCP server](https://modelcontextprotocol.
 - Node.js 24+
 - npm
 
-## Build and run
+## Run the server
 
 ```bash
 npm install
@@ -28,6 +28,23 @@ npm install && npm run build
 node build/index.js node ../weather-server-typescript/build/index.js
 ```
 
+## Connect to Claude Desktop
+
+To use the server from Claude Desktop, add it to `claude_desktop_config.json` and restart Claude Desktop. The [Build an MCP server](https://modelcontextprotocol.io/docs/develop/build-server) tutorial shows where the file is on each platform.
+
+```json
+{
+  "mcpServers": {
+    "weather": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/TO/quickstart-resources/weather-server-typescript/build/index.js"]
+    }
+  }
+}
+```
+
+Replace `/ABSOLUTE/PATH/TO/quickstart-resources` with the absolute path to your clone of this repository. On Windows, write the path with double backslashes (`\\`) or forward slashes.
+
 ## Tool annotations
 
 Both tools declare the same [annotations](https://modelcontextprotocol.io/specification/2026-07-28/schema#toolannotations): `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and `openWorldHint: true`. They tell a host that the tools only read data, and that they read it from an outside service (the NWS API), so a host can, for example, run them without asking the user to confirm each call. Annotations are hints, not guarantees: a host should rely on them only for servers it trusts.
@@ -36,6 +53,6 @@ Both tools declare the same [annotations](https://modelcontextprotocol.io/specif
 
 Both tools declare an `outputSchema` and return `structuredContent`, and both return an object: `get_alerts` returns `{"alerts": [...]}`, with an empty list when there are none.
 
-Revision `2026-07-28` is the first to allow a top-level array as the root of an output schema (see [Structured Content](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#structured-content) in the spec), but `2025-11-25` and earlier require an object, and that is still the revision most clients negotiate. This SDK would cope with an array: it wraps one as `{"result": [...]}` for a `2025-11-25` client. The other four SDKs send it as written, which older clients reject, and the five examples should behave the same. So all five servers wrap the list in an object, and a `2025-11-25` client sees the same `get_alerts` as a `2026-07-28` one. They can return a bare array once every SDK converts it for older clients; see [#272](https://github.com/modelcontextprotocol/quickstart-resources/issues/272).
+Revision `2026-07-28` is the first to allow a top-level array as the root of an output schema (see [Structured Content](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#structured-content) in the spec), but `2025-11-25` and earlier require an object, and that is still the revision most clients negotiate. This SDK would cope with an array: it wraps one as `{"result": [...]}` for a `2025-11-25` client. The Go, Rust and Ruby SDKs send it as written, which older clients reject, and the five examples should behave the same. So all five servers wrap the list in an object, and a `2025-11-25` client sees the same `get_alerts` as a `2026-07-28` one. They can return a bare array once every SDK converts it for older clients; see [#272](https://github.com/modelcontextprotocol/quickstart-resources/issues/272).
 
 `serveStdio` serves both protocol eras from one factory. See the [SDK documentation](https://ts.sdk.modelcontextprotocol.io/v2/).

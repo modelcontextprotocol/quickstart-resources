@@ -17,10 +17,10 @@ wheels/
 .env
 
 # Go-generated binaries
-# `smoke-test.sh` builds the Go examples as `server`; `go build` with no -o
-# names the binary after its directory.
+# The README, the tutorial and `smoke-test.sh` build the Go server as `weather`;
+# `go build` with no -o names the binary after its directory.
 *.exe
-/weather-server-go/server
+/weather-server-go/weather
 /weather-server-go/weather-server-go
 /mcp-client-go/mcp-client-go
 

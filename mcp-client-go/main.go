@@ -18,9 +18,9 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-var model = anthropic.ModelClaudeSonnet5
+var model = anthropic.ModelClaudeHaiku5_5
 
-// Sonnet 5 thinks adaptively unless told otherwise, and max_tokens caps thinking
+// The model thinks adaptively unless told otherwise, and max_tokens caps thinking
 // plus the reply, so leave room for both.
 const maxTokens = 10000
 const maxToolTurns = 10
@@ -150,16 +150,14 @@ func (c *MCPClient) ConnectToServer(ctx context.Context, serverArgs []string) er
 	c.session = session
 
 	// The tools are listed once, here; this client doesn't follow later changes.
-	toolsResult, err := session.ListTools(ctx, &mcp.ListToolsParams{})
-	if err != nil {
-		return fmt.Errorf("failed to list tools: %w", err)
-	}
-
 	var toolNames []string
 
 	// Convert MCP tools to Anthropic tool format
 	c.outputSchemas = make(map[string]*jsonschema.Resolved)
-	for _, tool := range toolsResult.Tools {
+	for tool, err := range session.Tools(ctx, nil) {
+		if err != nil {
+			return fmt.Errorf("failed to list tools: %w", err)
+		}
 		toolNames = append(toolNames, tool.Name)
 		anthropicTool, err := mcpToolToAnthropicTool(tool)
 		if err != nil {

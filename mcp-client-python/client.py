@@ -12,8 +12,8 @@ from mcp_types import CallToolResult, EmbeddedResource, ImageContent, Implementa
 
 load_dotenv()  # load environment variables from .env
 
-ANTHROPIC_MODEL = "claude-sonnet-5"
-# Sonnet 5 thinks adaptively unless told otherwise, and max_tokens caps thinking
+ANTHROPIC_MODEL = "claude-haiku-5-5"
+# The model thinks adaptively unless told otherwise, and max_tokens caps thinking
 # plus the reply, so leave room for both.
 MAX_TOKENS = 10000
 MAX_TOOL_TURNS = 10
@@ -89,14 +89,21 @@ class MCPClient:
         )
 
         # The tools are listed once, here; this client doesn't follow later changes.
-        response = await self.client.list_tools()
+        tools = []
+        cursor: str | None = None
+        while True:
+            response = await self.client.list_tools(cursor=cursor)
+            tools.extend(response.tools)
+            if not response.next_cursor:
+                break
+            cursor = response.next_cursor
+
         self.tools = [
-            {"name": tool.name, "description": tool.description, "input_schema": tool.input_schema}
-            for tool in response.tools
+            {"name": tool.name, "description": tool.description, "input_schema": tool.input_schema} for tool in tools
         ]
         print(
             f"\nConnected over protocol {self.client.protocol_version} with tools:",
-            [tool.name for tool in response.tools],
+            [tool.name for tool in tools],
         )
 
     async def process_query(self, query: str) -> str:

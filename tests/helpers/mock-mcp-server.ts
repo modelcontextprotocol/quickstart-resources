@@ -2,10 +2,11 @@
 /**
  * Mock MCP Server for testing clients
  *
- * Verifies that clients call `tools/list` and identify themselves as
- * `mcp-client-<language>` version 1.0.0, and advertises tools whose output
- * schemas cover both shapes a structured result can take: an object root, and
- * an array root (allowed as of protocol revision 2026-07-28).
+ * Verifies that clients paginate `tools/list` across two pages (`nextCursor`)
+ * and identify themselves as `mcp-client-<language>` version 1.0.0, and
+ * advertises tools whose output schemas cover both shapes a structured result
+ * can take: an object root, and an array root (allowed as of protocol revision
+ * 2026-07-28).
  *
  * Three more tools return results a client must translate with care before
  * passing them to the model (see tool-loop-test.ts):
@@ -30,12 +31,14 @@ import { Server } from "@modelcontextprotocol/server";
 import { serveStdio } from "@modelcontextprotocol/server/stdio";
 import { IMAGE_DATA, RESOURCE_TEXT, STRUCTURED_ONLY_VALUE } from "./mock-values.js";
 
-// Track whether tools/list was called
-let toolsListCalled = false;
+// Track whether the client listed every page of tools/list
+let allToolsListed = false;
 
 /** The client info every quickstart client sends. */
 const CLIENT_NAME = /^mcp-client-(python|typescript|go|rust|ruby)$/;
 const CLIENT_VERSION = "1.0.0";
+const PAGE_SIZE = 3;
+const SECOND_PAGE_CURSOR = "page-2";
 
 const TOOLS: Tool[] = [
   {
@@ -105,7 +108,7 @@ function buildServer(): Server {
     { capabilities: { tools: {} } },
   );
 
-  server.setRequestHandler("tools/list", async (_request, ctx) => {
+  server.setRequestHandler("tools/list", async (request, ctx) => {
     // 2026-07-28 clients send their info with every request; 2025-11-25
     // clients send it once, in initialize.
     const envelope = ctx.mcpReq.envelope as Record<string, unknown> | undefined;
@@ -116,8 +119,15 @@ function buildServer(): Server {
         `Expected client info mcp-client-<language> ${CLIENT_VERSION}, got ${JSON.stringify(info)}`,
       );
     }
-    toolsListCalled = true;
-    return { tools: TOOLS };
+    const cursor = request.params?.cursor;
+    if (cursor === undefined) {
+      return { tools: TOOLS.slice(0, PAGE_SIZE), nextCursor: SECOND_PAGE_CURSOR };
+    }
+    if (cursor === SECOND_PAGE_CURSOR) {
+      allToolsListed = true;
+      return { tools: TOOLS.slice(PAGE_SIZE) };
+    }
+    throw new Error(`Unknown tools/list cursor: ${JSON.stringify(cursor)}`);
   });
 
   server.setRequestHandler("tools/call", async (request) => {
@@ -184,10 +194,10 @@ function buildServer(): Server {
 serveStdio(buildServer);
 console.error("Mock MCP Server running on stdio");
 
-// Verify that tools/list was called when the connection closes
+// Verify that every page of tools/list was fetched when the connection closes
 process.stdin.on("end", () => {
-  if (!toolsListCalled) {
-    console.error("Error: Client did not call tools/list");
+  if (!allToolsListed) {
+    console.error("Error: Client did not fetch all pages of tools/list");
     process.exit(1);
   }
 });
