@@ -31,22 +31,23 @@ target-version = "py311"
 extend-exclude = ["README.md"]
 
 [tool.ruff.lint]
+# Matches modelcontextprotocol/python-sdk's ruff rules.
 select = [
-    "C4",   # flake8-comprehensions
-    "C90",  # mccabe
-    "E",    # pycodestyle
-    "F",    # pyflakes
-    "I",    # isort
-    "PERF", # Perflint
-    "PL",   # Pylint
-    "UP",   # pyupgrade
+    "B904",   # flake8-bugbear: raise-without-from-inside-except
+    "C4",     # flake8-comprehensions
+    "C90",    # mccabe
+    "D212",   # pydocstyle: multi-line docstring summary should start at the first line
+    "E",      # pycodestyle
+    "F",      # pyflakes
+    "I",      # isort
+    "LOG015", # flake8-logging: `logging.info()` and friends install a root handler
+    "PERF",   # Perflint
+    "UP",     # pyupgrade
+    "TID251", # flake8-tidy-imports: banned-api
 ]
-ignore = ["PERF203", "PLC0415", "PLR0402"]
+ignore = ["PERF203"]
 mccabe.max-complexity = 24 # Default is 10
 
-[tool.ruff.lint.pylint]
-allow-magic-value-types = ["bytes", "float", "int", "str"]
-max-args = 23                                              # Default is 5
-max-branches = 23                                          # Default is 12
-max-returns = 13                                           # Default is 6
-max-statements = 102                                       # Default is 50
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"pydantic.RootModel".msg = "Use `pydantic.TypeAdapter` instead."
+"pydantic.root_model.RootModel".msg = "Use `pydantic.TypeAdapter` instead."

@@ -35,7 +35,7 @@ Run `make check` before opening a pull request. It runs the linters and formatte
 
 | Language   | Checks                                                                                               |
 |------------|------------------------------------------------------------------------------------------------------|
-| Python     | `ruff check`, `ruff format --check`                                                                  |
+| Python     | `ruff check`, `ruff format --check` (matching `python-sdk`; `pyright` omitted for readability)       |
 | TypeScript | `tsc --noEmit`                                                                                       |
 | Go         | `gofmt -l`, `go vet`, `staticcheck` (`v0.7.0`, matching `go-sdk` for Go 1.25)                        |
 | Rust       | `cargo fmt --check`, `cargo clippy --all-features -D warnings` (stable `rustfmt.toml` from `rust-sdk`) |
